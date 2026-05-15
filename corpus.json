@@ -1,11 +1,4 @@
 {
-  "metadata": {
-    "description": "Small Hokkien–Indonesian parallel corpus (romanized POJ / Tâi-lô)",
-    "source_lang": "hokkien_poj",
-    "target_lang": "indonesian",
-    "version": "1.0",
-    "notes": "Hokkien written in POJ (Pe̍h-ōe-jī) romanization. Tones omitted for simplicity."
-  },
   "pairs": [
     {
       "id": 1,
