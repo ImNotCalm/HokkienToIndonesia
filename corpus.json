@@ -1,0 +1,166 @@
+{
+  "pairs": [
+    {
+      "id": 1,
+      "hokkien": "li chia-bah boe?",
+      "indonesian": "Kamu sudah makan?",
+      "english_gloss": "Have you eaten?",
+      "category": "greeting_food"
+    },
+    {
+      "id": 2,
+      "hokkien": "li ho bo?",
+      "indonesian": "Apa kabar?",
+      "english_gloss": "How are you?",
+      "category": "greeting"
+    },
+    {
+      "id": 3,
+      "hokkien": "wa tsia-pa ah",
+      "indonesian": "Saya sudah kenyang",
+      "english_gloss": "I am already full",
+      "category": "food"
+    },
+    {
+      "id": 4,
+      "hokkien": "wa ai tsia pn'g",
+      "indonesian": "Saya mau makan nasi",
+      "english_gloss": "I want to eat rice",
+      "category": "food"
+    },
+    {
+      "id": 5,
+      "hokkien": "li tioh lai tsia",
+      "indonesian": "Kamu harus datang makan",
+      "english_gloss": "You must come and eat",
+      "category": "food"
+    },
+    {
+      "id": 6,
+      "hokkien": "che si sim-mih?",
+      "indonesian": "Ini apa?",
+      "english_gloss": "What is this?",
+      "category": "question"
+    },
+    {
+      "id": 7,
+      "hokkien": "wa m-bat",
+      "indonesian": "Saya tidak tahu",
+      "english_gloss": "I don't know",
+      "category": "response"
+    },
+    {
+      "id": 8,
+      "hokkien": "li toa ti to-ui?",
+      "indonesian": "Kamu tinggal di mana?",
+      "english_gloss": "Where do you live?",
+      "category": "question"
+    },
+    {
+      "id": 9,
+      "hokkien": "wa toa ti toa-ke",
+      "indonesian": "Saya tinggal di rumah besar",
+      "english_gloss": "I live in the big house",
+      "category": "place"
+    },
+    {
+      "id": 10,
+      "hokkien": "chit-kang si pai-geh",
+      "indonesian": "Hari ini adalah hari Senin",
+      "english_gloss": "Today is Monday",
+      "category": "time"
+    },
+    {
+      "id": 11,
+      "hokkien": "goa ai khi chhit-tho",
+      "indonesian": "Saya mau pergi jalan-jalan",
+      "english_gloss": "I want to go for a walk",
+      "category": "activity"
+    },
+    {
+      "id": 12,
+      "hokkien": "li e miaN-ji si sim-mih?",
+      "indonesian": "Siapa nama kamu?",
+      "english_gloss": "What is your name?",
+      "category": "question"
+    },
+    {
+      "id": 13,
+      "hokkien": "goa e miaN-ji si Ah-Beng",
+      "indonesian": "Nama saya adalah Ah-Beng",
+      "english_gloss": "My name is Ah-Beng",
+      "category": "response"
+    },
+    {
+      "id": 14,
+      "hokkien": "chit e lang chin-hó",
+      "indonesian": "Orang ini sangat baik",
+      "english_gloss": "This person is very good",
+      "category": "description"
+    },
+    {
+      "id": 15,
+      "hokkien": "goa ai khun-khun",
+      "indonesian": "Saya mau tidur",
+      "english_gloss": "I want to sleep",
+      "category": "activity"
+    },
+    {
+      "id": 16,
+      "hokkien": "li khun-a-chài tio̍h lai",
+      "indonesian": "Kamu besok harus datang",
+      "english_gloss": "You must come tomorrow",
+      "category": "time"
+    },
+    {
+      "id": 17,
+      "hokkien": "chiah-pah boe?",
+      "indonesian": "Sudah makan belum?",
+      "english_gloss": "Have you eaten yet?",
+      "category": "greeting_food"
+    },
+    {
+      "id": 18,
+      "hokkien": "goa boe-hiáu kóng Hok-kiàn-ōe",
+      "indonesian": "Saya tidak bisa berbicara bahasa Hokkien",
+      "english_gloss": "I cannot speak Hokkien",
+      "category": "language"
+    },
+    {
+      "id": 19,
+      "hokkien": "li ē-tàng kóng khah bān bô?",
+      "indonesian": "Kamu bisa bicara lebih pelan tidak?",
+      "english_gloss": "Can you speak more slowly?",
+      "category": "language"
+    },
+    {
+      "id": 20,
+      "hokkien": "goa tī chia tán li",
+      "indonesian": "Saya di sini menunggu kamu",
+      "english_gloss": "I am here waiting for you",
+      "category": "activity"
+    }
+  ],
+  "vocabulary": {
+    "li": "kamu",
+    "goa": "saya",
+    "wa": "saya",
+    "chia": "sudah",
+    "bah": "makan",
+    "boe": "belum / tidak",
+    "ho": "baik",
+    "tsia": "makan",
+    "pa": "kenyang",
+    "pn'g": "nasi",
+    "lai": "datang",
+    "to-ui": "di mana",
+    "toa": "tinggal / besar",
+    "miaN-ji": "nama",
+    "khun": "tidur",
+    "lang": "orang",
+    "chin": "sangat",
+    "ōe": "bahasa / bisa",
+    "kóng": "bicara",
+    "tán": "menunggu"
+  }
+}
