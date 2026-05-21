@@ -77,6 +77,16 @@
         "poj": "joah-che",
         "hanzi": "若濟",
         "indonesian": "berapa banyak"
+      },
+      {
+        "poj": "an-choan",
+        "hanzi": "按怎",
+        "indonesian": "kenapa"
+      },
+      {
+        "poj": "chit-e lang",
+        "hanzi": "一個人",
+        "indonesian": "seseorang"
       }
     ],
     "verbs": [
@@ -281,6 +291,21 @@
         "poj": "lang",
         "hanzi": "人",
         "indonesian": "orang"
+      },
+      {
+        "poj": "Han-kok lang",
+        "hanzi": "韓國人",
+        "indonesian": "orang korea"
+      },
+      {
+        "poj": "mia",
+        "hanzi": "名",
+        "indonesian": "nama"
+      },
+      {
+        "poj": "Han-kok",
+        "hanzi": "韓國",
+        "indonesian": "korea"
       },
       {
         "poj": "pa",
