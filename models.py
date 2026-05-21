@@ -22,7 +22,16 @@ import json
 import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Optional, Dict
+from typing import Optional, Dict, List
+
+logger = logging.getLogger(__name__)
+
+# Lazy import so the module loads even without disambiguator present
+try:
+    from disambiguator import ContextDisambiguator as _ContextDisambiguator
+    _DISAMBIGUATOR_AVAILABLE = True
+except ImportError:
+    _DISAMBIGUATOR_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +125,7 @@ class FallbackModel(BaseModel):
         try:
             import json
             from pathlib import Path
-            raw_path = Path(__file__).parent / "data" / "dataset.json"
+            raw_path = Path(__file__).parent / "dataset.json"
             raw = json.loads(raw_path.read_text(encoding="utf-8"))
             for item in raw.get("hokkien_mandarin_pivot", []):
                 hok = poj_norm(item["hokkien_poj"])   # tone-stripped POJ key
@@ -402,7 +411,7 @@ def get_model(name: str, **kwargs) -> BaseModel:
     """
     Instantiate a model by name.
 
-    name options: 'nllb', 'two_hop', 'fallback', 'word_by_word'
+    name options: 'nllb', 'two_hop', 'fallback', 'word_by_word', 'id_to_hok'
     """
     if name == "two_hop":
         hop1 = NLLBModel(src_lang="zho_Hant", tgt_lang="zho_Hans", **kwargs)
@@ -410,7 +419,6 @@ def get_model(name: str, **kwargs) -> BaseModel:
         return TwoHopModel(hop1, hop2)
 
     if name == "word_by_word":
-        # Build from dataset — caller must not pass neural model kwargs
         from dataset import DatasetLoader
         loader = DatasetLoader()
         dataset = loader.load()
@@ -418,12 +426,19 @@ def get_model(name: str, **kwargs) -> BaseModel:
         vocab = loader.vocab_lookup()
         return WordByWordModel(fallback, vocab)
 
+    if name == "id_to_hok":
+        from dataset import DatasetLoader
+        loader = DatasetLoader()
+        rev_dataset = loader.load_reverse()
+        rev_vocab = loader.reverse_vocab_lookup()
+        return IndonesianToHokkienModel(rev_dataset, rev_vocab)
+
     registry = {
         "nllb": NLLBModel,
         "fallback": FallbackModel,
     }
     if name not in registry:
-        raise ValueError(f"Unknown model '{name}'. Available: {list(registry) + ['two_hop', 'word_by_word']}")
+        raise ValueError(f"Unknown model '{name}'. Available: {list(registry) + ['two_hop', 'word_by_word', 'id_to_hok']}")
     return registry[name](**kwargs)
 
 
@@ -459,7 +474,8 @@ class WordByWordModel(BaseModel):
 
     PUNCT = set(".,!?;:()[]{}\"'，。！？、；：「」『』【】…—")
 
-    def __init__(self, fallback: "FallbackModel", vocab_lookup: Dict[str, str]):
+    def __init__(self, fallback: "FallbackModel", vocab_lookup: Dict[str, str],
+                 disambiguator=None):
         self._fallback = fallback
         self._vocab: Dict[str, str] = {}
         for raw_key, val in vocab_lookup.items():
@@ -469,6 +485,9 @@ class WordByWordModel(BaseModel):
             # Also keep original (Hanzi has no tone marks to strip)
             if raw_key not in self._vocab:
                 self._vocab[raw_key] = val
+
+        # Context-aware disambiguator (optional; degrades gracefully if absent)
+        self._disambiguator = disambiguator
 
     @staticmethod
     def _strip(text: str) -> str:
@@ -492,6 +511,8 @@ class WordByWordModel(BaseModel):
             [("goa", "saya"), ("beh", "mau"), ("khi", "pergi")]
 
         If a full-sentence hit is found, breakdown is [] (whole phrase matched).
+        Context-aware disambiguation is applied for ambiguous tokens when a
+        ContextDisambiguator is attached.
         """
         # Step 1: full-sentence lookup
         sentence_result = self._fallback.translate(text)
@@ -502,24 +523,34 @@ class WordByWordModel(BaseModel):
         from tokenizers import POJTokenizer
         tokenizer = POJTokenizer()
         tokens = tokenizer.tokenize(text)
+        # Pre-strip all tokens for lookup / context matching
+        stripped_tokens = [self._strip(t) for t in tokens]
 
         breakdown: list = []
         translated_parts: list = []
 
-        for tok in tokens:
+        for idx, tok in enumerate(tokens):
             if tok in self.PUNCT:
                 breakdown.append((tok, tok))
                 translated_parts.append(tok)
                 continue
 
             key = self._strip(tok)
-            if key in self._vocab:
-                indo = self._vocab[key]
-            else:
-                indo = next(
-                    (v for k, v in self._vocab.items() if k == key),
-                    f"[?{tok}]"
-                )
+
+            # ── Context-aware disambiguation ──────────────────────────────
+            indo = None
+            if self._disambiguator is not None and self._disambiguator.is_ambiguous(key):
+                indo = self._disambiguator.disambiguate(key, stripped_tokens, idx)
+
+            # ── Plain vocab fallback ──────────────────────────────────────
+            if indo is None:
+                if key in self._vocab:
+                    indo = self._vocab[key]
+                else:
+                    indo = next(
+                        (v for k, v in self._vocab.items() if k == key),
+                        f"[?{tok}]"
+                    )
 
             breakdown.append((tok, indo))
             translated_parts.append(indo)
@@ -531,6 +562,134 @@ class WordByWordModel(BaseModel):
 
     def batch_translate(self, texts: list) -> list:
         return [self.translate(t) for t in texts]
+
+    def vocab_size(self) -> int:
+        return len(self._vocab)
+
+
+# ─────────────────────────────────────────────
+# Indonesian → Hokkien (POJ) model
+# ─────────────────────────────────────────────
+
+class IndonesianToHokkienModel(BaseModel):
+    """
+    Translates Indonesian text into Hokkien POJ romanization.
+
+    Strategy (mirrors WordByWordModel in reverse)
+    -----------------------------------------------
+    1. Normalise the input (lowercase, strip punctuation edges).
+    2. Try a full-sentence reverse lookup — if the Indonesian phrase is
+       stored verbatim in the dataset, return the POJ immediately.
+    3. Otherwise tokenize the Indonesian input on whitespace, then look
+       each token up in the reverse vocabulary table.
+       Multi-word Indonesian entries (e.g. "di mana", "tidak ada") are
+       tried as bigrams/trigrams before falling back to single tokens.
+    4. Unknown tokens are marked [?token].
+
+    Output is always POJ without tone marks for readability.  Users who
+    need tone marks can add them manually or enable the NLLB backend.
+
+    Parameters
+    ----------
+    reverse_dataset : HokkienDataset
+        Pairs with Indonesian source and POJ target (from DatasetLoader.load_reverse()).
+    reverse_vocab : dict[str, str]
+        {indonesian_word_or_phrase: poj} built from the vocabulary block.
+    """
+
+    PUNCT_STRIP = str.maketrans("", "", ".,!?;:()[]{}\"'，。！？、；：「」『』【】…—")
+    PUNCT_RE_INLINE = None   # built lazily
+
+    def __init__(self, reverse_dataset, reverse_vocab: Dict[str, str],
+                 disambiguator=None):
+        import unicodedata
+
+        # ── Full-sentence table (Indonesian → POJ) ───────────────────────────
+        self._sentences: Dict[str, str] = {}
+        # Prefer POJ targets; skip :hanzi tagged pairs
+        import re as _re
+        _punct_end = _re.compile(r'[.,!?;:]+$')
+        for pair in reverse_dataset:
+            if ":hanzi" in pair.domain:
+                continue
+            # Index both with and without trailing punctuation so
+            # "Terima kasih." matches input "terima kasih"
+            key_full = pair.source.strip().lower()
+            key_bare = _punct_end.sub("", key_full).strip()
+            for key in (key_full, key_bare):
+                if key not in self._sentences:
+                    self._sentences[key] = pair.target
+
+        # ── Vocabulary table (Indonesian word/phrase → POJ) ──────────────────
+        # Store multi-word keys too so "di mana" beats "di" + "mana" separately
+        self._vocab: Dict[str, str] = {
+            k.lower(): v for k, v in reverse_vocab.items()
+        }
+
+        # ── Disambiguator (used for POJ→ID direction only; stored for future use) ─
+        self._disambiguator = disambiguator
+
+    @staticmethod
+    def _normalise(text: str) -> str:
+        import unicodedata
+        text = unicodedata.normalize("NFC", text.strip())
+        return text.lower()
+
+    # ── Public API ───────────────────────────
+
+    def translate(self, text: str) -> str:
+        result, _ = self.translate_with_breakdown(text)
+        return result
+
+    def translate_with_breakdown(self, text: str) -> "tuple[str, list[tuple[str, str]]]":
+        """
+        Returns (poj_translation, breakdown).
+        breakdown: list of (indonesian_token, poj) pairs.
+        Empty breakdown means a full-sentence match was used.
+        """
+        key = self._normalise(text)
+
+        # Step 1: full-sentence lookup
+        # Try exact match and a punctuation-stripped version
+        stripped_key = key.translate(self.PUNCT_STRIP)
+        for candidate in (key, stripped_key):
+            if candidate in self._sentences:
+                return self._sentences[candidate], []
+
+        # Step 2: word-by-word with multi-word lookahead
+        tokens = key.translate(self.PUNCT_STRIP).split()
+        breakdown: list = []
+        poj_parts: list = []
+        i = 0
+
+        while i < len(tokens):
+            # Try trigram first, then bigram, then unigram
+            matched = False
+            for n in (3, 2, 1):
+                if i + n > len(tokens):
+                    continue
+                phrase = " ".join(tokens[i:i + n])
+                if phrase in self._vocab:
+                    poj = self._vocab[phrase]
+                    breakdown.append((phrase, poj))
+                    poj_parts.append(poj)
+                    i += n
+                    matched = True
+                    break
+            if not matched:
+                tok = tokens[i]
+                breakdown.append((tok, f"[?{tok}]"))
+                poj_parts.append(f"[?{tok}]")
+                i += 1
+
+        result = " ".join(poj_parts)
+        return result, breakdown
+
+    def batch_translate(self, texts: list) -> list:
+        return [self.translate(t) for t in texts]
+
+    def sentence_table_size(self) -> int:
+        return len(self._sentences)
 
     def vocab_size(self) -> int:
         return len(self._vocab)

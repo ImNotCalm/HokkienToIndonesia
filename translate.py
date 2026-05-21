@@ -1,22 +1,24 @@
 """
 translate.py
 ------------
-Interactive CLI for Hokkien → Indonesian translation.
+Interactive CLI for bidirectional Hokkien ↔ Indonesian translation.
 
 Usage
 -----
-    python translate.py                            # interactive, word-by-word model
-    python translate.py --model fallback           # full-sentence dictionary only
-    python translate.py --model word_by_word       # word-by-word (default)
-    python translate.py --model nllb               # NLLB neural model
-    python translate.py --model two_hop            # Hokkien → Mandarin → Indonesian
-    python translate.py --script hanzi             # switch tokenizer to Hanzi
-    python translate.py --text "Goa beh khi"       # single-shot, no prompt
-    python translate.py --batch sentences.txt      # translate a file line by line
-    python translate.py --no-breakdown             # hide per-word breakdown
+    python translate.py                              # Hokkien→ID, word-by-word, interactive
+    python translate.py --direction id_to_hok        # Indonesian→Hokkien, interactive
+    python translate.py --model fallback             # full-sentence dict only (hok→id)
+    python translate.py --model nllb                 # NLLB neural model
+    python translate.py --model two_hop              # Hokkien→Mandarin→Indonesian
+    python translate.py --script hanzi               # Hanzi tokenizer (hok→id only)
+    python translate.py --text "Goa beh khi"         # single-shot
+    python translate.py --direction id_to_hok --text "Saya mau pergi"
+    python translate.py --batch sentences.txt        # batch from file
+    python translate.py --no-breakdown               # hide per-word breakdown
 
-Script choices : poj (default), hanzi, cjk
-Model choices  : word_by_word (default), fallback, nllb, two_hop
+Direction choices : hok_to_id (default), id_to_hok
+Model choices     : word_by_word (default), fallback, nllb, two_hop
+Script choices    : poj (default), hanzi, cjk
 """
 
 import argparse
@@ -28,23 +30,44 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from dataset import DatasetLoader
 from tokenizers import get_tokenizer
-from models import FallbackModel, WordByWordModel, get_model
+from models import (
+    FallbackModel, WordByWordModel, IndonesianToHokkienModel, get_model
+)
 
 
 # ─────────────────────────────────────────────
-# Helpers
+# Banners
 # ─────────────────────────────────────────────
 
-BANNER = """
+BANNER_HOK_TO_ID = """
 ╔══════════════════════════════════════════════════════════╗
-║   Hokkien → Indonesian Translator  v2.0                  ║
-║   Mendukung: POJ (tanpa nada), Hanzi (漢字), CJK pivot   ║
-║   Terjemahan per-kata — kalimat bebas didukung           ║
-║   Ketik 'keluar' atau 'quit' untuk berhenti              ║
-╚══════════════════════════════════════════════════════════╝
-"""
+║   Hokkien → Indonesian Translator  v2.1                  ║
+║   Input: POJ (tanda nada opsional), Hanzi, atau CJK      ║
+║   Ketik 'keluar' / 'quit' untuk berhenti                 ║
+╚══════════════════════════════════════════════════════════╝"""
+
+BANNER_ID_TO_HOK = """
+╔══════════════════════════════════════════════════════════╗
+║   Indonesian → Hokkien (POJ) Translator  v2.1            ║
+║   Input: kata atau kalimat bahasa Indonesia              ║
+║   Ketik 'keluar' / 'quit' untuk berhenti                 ║
+╚══════════════════════════════════════════════════════════╝"""
 
 QUIT_WORDS = {"quit", "keluar", "exit", "q", ":q"}
+
+
+# ─────────────────────────────────────────────
+# Model builders
+# ─────────────────────────────────────────────
+
+def _build_disambiguator(raw_vocab_block):
+    """Construct a ContextDisambiguator from the raw vocabulary block."""
+    try:
+        from disambiguator import ContextDisambiguator
+        return ContextDisambiguator.from_vocab_block(raw_vocab_block)
+    except Exception as e:
+        print(f"[WARN] Could not load disambiguator: {e}. Falling back to first-match vocab.")
+        return None
 
 
 def build_word_by_word() -> WordByWordModel:
@@ -52,7 +75,9 @@ def build_word_by_word() -> WordByWordModel:
     dataset = loader.load()
     fallback = FallbackModel.from_dataset(dataset)
     vocab = loader.vocab_lookup()
-    return WordByWordModel(fallback, vocab)
+    raw = loader._raw()
+    disambiguator = _build_disambiguator(raw.get("vocabulary", {}))
+    return WordByWordModel(fallback, vocab, disambiguator=disambiguator)
 
 
 def build_fallback() -> FallbackModel:
@@ -61,27 +86,42 @@ def build_fallback() -> FallbackModel:
     return FallbackModel.from_dataset(dataset)
 
 
+def build_id_to_hok() -> IndonesianToHokkienModel:
+    loader = DatasetLoader()
+    rev_dataset = loader.load_reverse()
+    rev_vocab = loader.reverse_vocab_lookup()
+    return IndonesianToHokkienModel(rev_dataset, rev_vocab)
+
+
 # ─────────────────────────────────────────────
 # Translation core
 # ─────────────────────────────────────────────
 
-def run_translation(text: str, model, tokenizer):
+def run_translation(text: str, model, tokenizer, direction: str):
     """
-    Tokenize and translate text.
+    Returns (normalised_input, result, breakdown).
 
-    Returns (normalised_input, result, breakdown)
-    where breakdown is a list of (token, indonesian) pairs — only populated
-    when model is WordByWordModel and a word-by-word path was taken.
+    For id_to_hok: tokenizer is not applied (Indonesian is space-tokenised
+    internally by IndonesianToHokkienModel), but we still pass it through
+    for any normalisation the tokenizer does.
+    breakdown is a list of (token, translation) pairs; empty = full match.
     """
+    if direction == "id_to_hok":
+        if isinstance(model, IndonesianToHokkienModel):
+            result, breakdown = model.translate_with_breakdown(text)
+        else:
+            result = model.translate(text)
+            breakdown = []
+        return text, result, breakdown
+
+    # hok_to_id path
     tokens = tokenizer.tokenize(text)
     normalised = tokenizer.detokenize(tokens)
-
     if isinstance(model, WordByWordModel):
         result, breakdown = model.translate_with_breakdown(normalised)
     else:
         result = model.translate(normalised)
         breakdown = []
-
     return normalised, result, breakdown
 
 
@@ -89,19 +129,27 @@ def run_translation(text: str, model, tokenizer):
 # Output formatting
 # ─────────────────────────────────────────────
 
+def _breakdown_str(breakdown: list, direction: str) -> str:
+    if direction == "id_to_hok":
+        arrow = "→ POJ:"
+    else:
+        arrow = "→ ID:"
+    parts = "  +  ".join(f"{src} → {tgt}" for src, tgt in breakdown)
+    return f"  📖  {parts}"
+
+
 def print_result(source: str, normalised: str, result: str,
-                 breakdown: list, elapsed: float, show_breakdown: bool):
+                 breakdown: list, elapsed: float,
+                 show_breakdown: bool, direction: str):
     print()
-    print(f"  📥  {source}")
-    if normalised.strip() != source.strip():
+    src_label = "🇮🇩" if direction == "id_to_hok" else "🏮"
+    tgt_label = "🏮" if direction == "id_to_hok" else "🇮🇩"
+    print(f"  {src_label}  {source}")
+    if normalised.strip() != source.strip() and direction != "id_to_hok":
         print(f"  🔤  {normalised}  (normalised)")
-
     if breakdown and show_breakdown:
-        # Build a compact word→translation table
-        pairs_str = "  +  ".join(f"{tok} → {indo}" for tok, indo in breakdown)
-        print(f"  📖  {pairs_str}")
-
-    print(f"  📤  {result}")
+        print(_breakdown_str(breakdown, direction))
+    print(f"  {tgt_label}  {result}")
     print(f"  ⏱   {elapsed*1000:.1f} ms")
     print()
 
@@ -110,25 +158,34 @@ def print_result(source: str, normalised: str, result: str,
 # Modes
 # ─────────────────────────────────────────────
 
-def interactive_mode(model, tokenizer, show_breakdown: bool):
-    print(BANNER)
-    print(f"  Model    : {model.__class__.__name__}")
-    print(f"  Tokenizer: {tokenizer.__class__.__name__}")
-    print()
-    print("  Contoh input / example inputs:")
-    print("    POJ (no tones)  →  Goa beh khi chhi-kheh")
-    print("    POJ (tones ok)  →  Góa beh khì")
-    print("    Hanzi           →  你好嗎？")
-    print("    CJK pivot       →  謝謝。")
+def interactive_mode(model, tokenizer, direction: str, show_breakdown: bool):
+    if direction == "id_to_hok":
+        print(BANNER_ID_TO_HOK)
+        print(f"\n  Model : {model.__class__.__name__}")
+        print(f"\n  Contoh / examples:")
+        print("    saya mau pergi")
+        print("    terima kasih")
+        print("    apa kabar?")
+        print("    saya mencintaimu")
+        prompt = "Indonesia > "
+    else:
+        print(BANNER_HOK_TO_ID)
+        print(f"\n  Model    : {model.__class__.__name__}")
+        print(f"  Tokenizer: {tokenizer.__class__.__name__}")
+        print(f"\n  Contoh / examples:")
+        print("    Goa beh khi chhi-kheh   (no tones needed)")
+        print("    Li u peng-iu bo")
+        print("    你好嗎？  (Hanzi mode with --script hanzi)")
+        prompt = "Hokkien  > "
+
     print()
 
     while True:
         try:
-            text = input("Hokkien > ").strip()
+            text = input(prompt).strip()
         except (EOFError, KeyboardInterrupt):
             print("\nSelamat tinggal! 再見!")
             break
-
         if not text:
             continue
         if text.lower() in QUIT_WORDS:
@@ -136,32 +193,33 @@ def interactive_mode(model, tokenizer, show_breakdown: bool):
             break
 
         t0 = time.perf_counter()
-        normalised, result, breakdown = run_translation(text, model, tokenizer)
+        normalised, result, breakdown = run_translation(text, model, tokenizer, direction)
         elapsed = time.perf_counter() - t0
-        print_result(text, normalised, result, breakdown, elapsed, show_breakdown)
+        print_result(text, normalised, result, breakdown, elapsed, show_breakdown, direction)
 
 
-def single_shot_mode(text: str, model, tokenizer, show_breakdown: bool):
+def single_shot_mode(text: str, model, tokenizer, direction: str, show_breakdown: bool):
     t0 = time.perf_counter()
-    normalised, result, breakdown = run_translation(text, model, tokenizer)
+    normalised, result, breakdown = run_translation(text, model, tokenizer, direction)
     elapsed = time.perf_counter() - t0
-    print_result(text, normalised, result, breakdown, elapsed, show_breakdown)
+    print_result(text, normalised, result, breakdown, elapsed, show_breakdown, direction)
 
 
-def batch_mode(filepath: str, model, tokenizer):
+def batch_mode(filepath: str, model, tokenizer, direction: str):
     path = Path(filepath)
     if not path.exists():
         print(f"[ERROR] File not found: {filepath}", file=sys.stderr)
         sys.exit(1)
 
     lines = [l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    print(f"\nBatch translating {len(lines)} sentences from '{path.name}'\n")
+    arrow = "→ Hokkien" if direction == "id_to_hok" else "→ Indonesian"
+    print(f"\nBatch translating {len(lines)} lines ({arrow}) from '{path.name}'\n")
     print(f"{'#':<4}  {'Source':<38}  {'Translation'}")
     print("─" * 82)
 
     for i, line in enumerate(lines, 1):
         t0 = time.perf_counter()
-        normalised, result, breakdown = run_translation(line, model, tokenizer)
+        normalised, result, breakdown = run_translation(line, model, tokenizer, direction)
         elapsed = time.perf_counter() - t0
         print(f"{i:<4}  {line:<38}  {result}  ({elapsed*1000:.0f}ms)")
 
@@ -175,19 +233,30 @@ def batch_mode(filepath: str, model, tokenizer):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Hokkien → Indonesian Translator",
+        description="Hokkien ↔ Indonesian Bidirectional Translator",
         formatter_class=argparse.RawTextHelpFormatter,
+    )
+    parser.add_argument(
+        "--direction", "-d",
+        choices=["hok_to_id", "id_to_hok"],
+        default="hok_to_id",
+        help=(
+            "Translation direction:\n"
+            "  hok_to_id  – Hokkien → Indonesian (default)\n"
+            "  id_to_hok  – Indonesian → Hokkien (POJ)"
+        ),
     )
     parser.add_argument(
         "--model", "-m",
         choices=["word_by_word", "fallback", "nllb", "two_hop"],
-        default="word_by_word",
+        default=None,
         help=(
-            "Translation backend:\n"
-            "  word_by_word  – per-token vocabulary lookup, any sentence (default)\n"
+            "Translation backend (hok_to_id only):\n"
+            "  word_by_word  – per-token vocabulary lookup (default)\n"
             "  fallback      – full-sentence dictionary only\n"
             "  nllb          – NLLB-200 neural model (requires transformers)\n"
-            "  two_hop       – Hokkien→Mandarin→Indonesian (requires transformers)"
+            "  two_hop       – Hokkien→Mandarin→Indonesian (requires transformers)\n"
+            "(id_to_hok always uses the built-in reverse model)"
         ),
     )
     parser.add_argument(
@@ -195,7 +264,7 @@ def parse_args():
         choices=["poj", "hanzi", "cjk"],
         default="poj",
         help=(
-            "Input script / tokenizer:\n"
+            "Input tokenizer for hok_to_id:\n"
             "  poj    – Pe̍h-ōe-jī romanization, tones optional (default)\n"
             "  hanzi  – Traditional Chinese characters\n"
             "  cjk    – Mixed CJK (pivot path)"
@@ -229,35 +298,44 @@ def parse_args():
 def main():
     args = parse_args()
     show_breakdown = not args.no_breakdown
+    direction = args.direction
 
-    # ── Build tokenizer ───────────────────────
+    # ── Build tokenizer (used for hok_to_id only) ─────────────────────────
     tokenizer = get_tokenizer(args.script)
 
-    # ── Build model ───────────────────────────
-    if args.model == "word_by_word":
-        model = build_word_by_word()
-        print(f"[INFO] WordByWordModel — vocab: {model.vocab_size()} entries, "
-              f"sentence table: {len(model._fallback)} entries.")
-
-    elif args.model == "fallback":
-        model = build_fallback()
-        stats = model.stats()
-        print(f"[INFO] FallbackModel — "
-              f"{stats['direct_entries']} direct entries, "
-              f"{stats['pivot_poj_to_mandarin']} pivot (POJ→Mandarin), "
-              f"{stats['pivot_mandarin_to_id']} pivot (Mandarin→ID).")
-
+    # ── Build model ───────────────────────────────────────────────────────
+    if direction == "id_to_hok":
+        if args.model and args.model != "word_by_word":
+            print(f"[WARN] --model is ignored for id_to_hok; using built-in reverse model.")
+        model = build_id_to_hok()
+        print(f"[INFO] IndonesianToHokkienModel — "
+              f"{model.sentence_table_size()} sentence entries, "
+              f"{model.vocab_size()} vocab entries.")
     else:
-        print(f"[INFO] Loading {args.model} model (this may take a moment)…")
-        model = get_model(args.model, device=args.device)
+        # hok_to_id
+        chosen = args.model or "word_by_word"
+        if chosen == "word_by_word":
+            model = build_word_by_word()
+            print(f"[INFO] WordByWordModel — vocab: {model.vocab_size()} entries, "
+                  f"sentence table: {len(model._fallback)} entries.")
+        elif chosen == "fallback":
+            model = build_fallback()
+            stats = model.stats()
+            print(f"[INFO] FallbackModel — "
+                  f"{stats['direct_entries']} direct entries, "
+                  f"{stats['pivot_poj_to_mandarin']} pivot (POJ→Mandarin), "
+                  f"{stats['pivot_mandarin_to_id']} pivot (Mandarin→ID).")
+        else:
+            print(f"[INFO] Loading {chosen} model (this may take a moment)…")
+            model = get_model(chosen, device=args.device)
 
-    # ── Dispatch ──────────────────────────────
+    # ── Dispatch ──────────────────────────────────────────────────────────
     if args.text:
-        single_shot_mode(args.text, model, tokenizer, show_breakdown)
+        single_shot_mode(args.text, model, tokenizer, direction, show_breakdown)
     elif args.batch:
-        batch_mode(args.batch, model, tokenizer)
+        batch_mode(args.batch, model, tokenizer, direction)
     else:
-        interactive_mode(model, tokenizer, show_breakdown)
+        interactive_mode(model, tokenizer, direction, show_breakdown)
 
 
 if __name__ == "__main__":
