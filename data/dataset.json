@@ -524,6 +524,21 @@
     ],
     "nouns_food": [
       {
+        "poj": "ti bah",
+        "hanzi": "豬肉",
+        "indonesian": "daging babi"
+      },
+      {
+        "poj": "gu bah",
+        "hanzi": "牛肉",
+        "indonesian": "daging sapi"
+      },
+      {
+        "poj": "koe bah",
+        "hanzi": "雞肉",
+        "indonesian": "daging ayam"
+      },
+      {
         "poj": "bah",
         "hanzi": "肉",
         "indonesian": "daging"
