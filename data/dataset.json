@@ -1505,7 +1505,7 @@
       "domain": "greeting"
     },
     {
-      "source": "To-sia.",
+      "source": "kam-sia.",
       "target": "Terima kasih.",
       "domain": "courtesy"
     },
@@ -1975,7 +1975,7 @@
       "domain": "affirmation"
     },
     {
-      "source": "To-sia li e ai.",
+      "source": "Kam-sia li e ai.",
       "target": "Terima kasih atas kasihmu.",
       "domain": "affirmation"
     },
@@ -2015,7 +2015,7 @@
       "domain": "affirmation"
     },
     {
-      "source": "To-sia li ti-a goa.",
+      "source": "Kam-sia li ti-a goa.",
       "target": "Terima kasih sudah ada untukku.",
       "domain": "affirmation"
     },
@@ -2624,7 +2624,7 @@
       "indonesian": "Apa kabar?"
     },
     {
-      "hokkien_poj": "To-sia.",
+      "hokkien_poj": "Kam-sia.",
       "mandarin": "謝謝。",
       "indonesian": "Terima kasih."
     },
@@ -2854,7 +2854,7 @@
       "indonesian": "Kita sehati."
     },
     {
-      "hokkien_poj": "To-sia li e ai.",
+      "hokkien_poj": "Kam-sia li e ai.",
       "mandarin": "多謝你的愛。",
       "indonesian": "Terima kasih atas kasihmu."
     }
