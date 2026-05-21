@@ -42,6 +42,14 @@ class HokkienDataset:
     def by_domain(self, domain: str) -> "HokkienDataset":
         return HokkienDataset([p for p in self.pairs if p.domain == domain])
 
+    def vocab_only(self) -> "HokkienDataset":
+        """Return only single-word vocabulary entries."""
+        return HokkienDataset([p for p in self.pairs if p.domain.startswith("vocab:")])
+
+    def sentences_only(self) -> "HokkienDataset":
+        """Return only full-sentence entries (excludes vocab)."""
+        return HokkienDataset([p for p in self.pairs if not p.domain.startswith("vocab:")])
+
     # ── Train / validation split ─────────────
 
     def split(self, val_ratio: float = 0.1, seed: int = 42):
@@ -62,7 +70,9 @@ class HokkienDataset:
         domains = {}
         for p in self.pairs:
             scripts[p.script] = scripts.get(p.script, 0) + 1
-            domains[p.domain] = domains.get(p.domain, 0) + 1
+            # Bucket vocab: entries under "vocab:*"
+            bucket = "vocab" if p.domain.startswith("vocab:") else p.domain
+            domains[bucket] = domains.get(bucket, 0) + 1
         return {"total": len(self.pairs), "by_script": scripts, "by_domain": domains}
 
     def __len__(self):
@@ -93,7 +103,31 @@ class DatasetLoader:
 
         pairs: List[TranslationPair] = []
 
-        # POJ pairs
+        # ── Vocabulary (single-word entries) ─────────────────────────────────
+        # The vocabulary block is a dict of category → list of word entries.
+        # Each entry has "poj", "hanzi", and "indonesian" keys.
+        # We emit two TranslationPairs per entry: one POJ, one Hanzi.
+        vocab_block = raw.get("vocabulary", {})
+        for category, entries in vocab_block.items():
+            if category == "description" or not isinstance(entries, list):
+                continue
+            for item in entries:
+                if "poj" in item and "indonesian" in item:
+                    pairs.append(TranslationPair(
+                        source=item["poj"],
+                        target=item["indonesian"],
+                        domain=f"vocab:{category}",
+                        script="poj",
+                    ))
+                if "hanzi" in item and "indonesian" in item:
+                    pairs.append(TranslationPair(
+                        source=item["hanzi"],
+                        target=item["indonesian"],
+                        domain=f"vocab:{category}",
+                        script="hanzi",
+                    ))
+
+        # ── Sentence pairs (POJ) ─────────────────────────────────────────────
         for item in raw.get("poj_indonesian", []):
             pairs.append(TranslationPair(
                 source=item["source"],
@@ -102,7 +136,7 @@ class DatasetLoader:
                 script="poj",
             ))
 
-        # Hanzi pairs
+        # ── Sentence pairs (Hanzi) ───────────────────────────────────────────
         for item in raw.get("hanzi_indonesian", []):
             pairs.append(TranslationPair(
                 source=item["source"],
@@ -111,16 +145,14 @@ class DatasetLoader:
                 script="hanzi",
             ))
 
-        # Hokkien-Mandarin pivot (adds two-hop pairs)
+        # ── Hokkien-Mandarin pivot ───────────────────────────────────────────
         for item in raw.get("hokkien_mandarin_pivot", []):
-            # Direct (POJ → ID) from pivot table
             pairs.append(TranslationPair(
                 source=item["hokkien_poj"],
                 target=item["indonesian"],
                 domain="pivot",
                 script="poj",
             ))
-            # Pivot leg (Mandarin → ID)
             pairs.append(TranslationPair(
                 source=item["mandarin"],
                 target=item["indonesian"],
@@ -129,3 +161,23 @@ class DatasetLoader:
             ))
 
         return HokkienDataset(pairs)
+
+    def vocab_lookup(self) -> Dict[str, str]:
+        """
+        Return a flat {word: indonesian} dict built purely from the vocabulary
+        block, covering both POJ and Hanzi keys. Used by WordByWordModel.
+        """
+        with open(self.path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+
+        lookup: Dict[str, str] = {}
+        vocab_block = raw.get("vocabulary", {})
+        for category, entries in vocab_block.items():
+            if category == "description" or not isinstance(entries, list):
+                continue
+            for item in entries:
+                if "poj" in item and "indonesian" in item:
+                    lookup[item["poj"]] = item["indonesian"]
+                if "hanzi" in item and "indonesian" in item:
+                    lookup[item["hanzi"]] = item["indonesian"]
+        return lookup

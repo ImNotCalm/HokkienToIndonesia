@@ -89,92 +89,76 @@ class FallbackModel(BaseModel):
     def from_dataset(cls, dataset) -> "FallbackModel":
         """
         Build all three lookup tables from a HokkienDataset.
-        Reads poj, hanzi, cjk, and pivot script entries automatically.
+        POJ keys are stored tone-stripped so they match the normalised
+        input that comes through POJTokenizer.
         """
         import unicodedata
+        from tokenizers import POJTokenizer
+        _poj_strip = POJTokenizer.strip_tone_marks
         norm = lambda s: unicodedata.normalize("NFC", s.strip())
+        # For POJ sources, also strip tones so key == what the tokenizer emits
+        poj_norm = lambda s: _poj_strip(norm(s))
 
         direct: Dict[str, str] = {}
         poj_to_mandarin: Dict[str, str] = {}
         mandarin_to_id: Dict[str, str] = {}
 
         for pair in dataset:
-            src = norm(pair.source)
+            src = pair.source
             tgt = pair.target
 
-            if pair.script in ("poj", "hanzi", "cjk"):
-                # All direct paths go into the main lookup
-                direct[src] = tgt
+            if pair.script == "poj":
+                direct[poj_norm(src)] = tgt
+            elif pair.script in ("hanzi", "cjk"):
+                direct[norm(src)] = tgt
 
-            if pair.domain == "pivot":
-                # pivot entries in the dataset are duplicated:
-                # one poj→id and one cjk→id; we need the raw JSON pivot table
-                # for the Mandarin intermediate, handled separately below.
-                pass
-
-        # Load raw pivot table to build the two-hop lookups
+        # Load raw pivot table for the two-hop lookups
         try:
             import json
             from pathlib import Path
             raw_path = Path(__file__).parent / "data" / "dataset.json"
             raw = json.loads(raw_path.read_text(encoding="utf-8"))
             for item in raw.get("hokkien_mandarin_pivot", []):
-                hok = norm(item["hokkien_poj"])
+                hok = poj_norm(item["hokkien_poj"])   # tone-stripped POJ key
                 man = norm(item["mandarin"])
                 ind = item["indonesian"]
                 poj_to_mandarin[hok] = man
                 mandarin_to_id[man] = ind
-                # Also add Mandarin → Indonesian into direct so Hanzi/CJK
-                # input can resolve through the same table
-                direct[man] = ind
+                direct[man] = ind                      # Mandarin → ID shortcut
         except Exception as e:
             logger.warning(f"Could not load pivot table: {e}")
 
         return cls(direct, poj_to_mandarin, mandarin_to_id)
 
-    # ── Core lookup ──────────────────────────
-
     @staticmethod
     def _strip_tone_marks(text: str) -> str:
-        """
-        Strip POJ combining tone diacritics (dots, macrons on vowels) so that
-        unicode variants of the same syllable resolve to the same key.
-        Keeps base letters and ASCII punctuation intact.
-        """
+        """Strip POJ combining diacritics for normalised key lookup."""
         import unicodedata
-        # Decompose to NFD so combining chars are separate code points
         nfd = unicodedata.normalize("NFD", text)
-        # Drop combining diacritical marks (category Mn)
-        return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+        stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+        return unicodedata.normalize("NFC", stripped)
 
     def translate(self, text: str) -> str:
         import unicodedata
-        key = unicodedata.normalize("NFC", text.strip())
+        # Normalise exactly as the tokenizer does for POJ input
+        key_nfc = unicodedata.normalize("NFC", text.strip())
+        key_stripped = self._strip_tone_marks(key_nfc)
 
-        # 1. Direct hit (covers POJ, Hanzi, CJK, and Mandarin from pivot)
-        if key in self._direct:
-            return self._direct[key]
+        # 1. Direct hit — try both NFC and tone-stripped forms
+        if key_stripped in self._direct:
+            return self._direct[key_stripped]
+        if key_nfc in self._direct:
+            return self._direct[key_nfc]
 
-        # 2. Two-hop: POJ → Mandarin → Indonesian
-        if key in self._poj_to_mandarin:
-            mandarin = self._poj_to_mandarin[key]
+        # 2. Two-hop: POJ (tone-stripped) → Mandarin → Indonesian
+        if key_stripped in self._poj_to_mandarin:
+            mandarin = self._poj_to_mandarin[key_stripped]
             if mandarin in self._mandarin_to_id:
-                logger.debug(f"Two-hop via Mandarin: {key!r} → {mandarin!r}")
+                logger.debug(f"Two-hop: {key_stripped!r} → {mandarin!r}")
                 return self._mandarin_to_id[mandarin]
 
-        # 3. Tone-stripped match (handles unicode variant POJ input)
-        stripped_key = self._strip_tone_marks(key)
-        for src, tgt in self._direct.items():
-            if self._strip_tone_marks(src) == stripped_key:
-                return tgt
-        for src, tgt in self._poj_to_mandarin.items():
-            if self._strip_tone_marks(src) == stripped_key:
-                mandarin = self._poj_to_mandarin[src]
-                if mandarin in self._mandarin_to_id:
-                    return self._mandarin_to_id[mandarin]
-
-        # 4. Case-insensitive partial match (Latin scripts)
-        key_lower = key.lower()
+        # 3. Case-insensitive partial match (Latin scripts only)
+        key_lower = key_stripped.lower()
         for src, tgt in self._direct.items():
             if key_lower == src.lower():
                 return tgt
@@ -418,16 +402,135 @@ def get_model(name: str, **kwargs) -> BaseModel:
     """
     Instantiate a model by name.
 
-    name options: 'nllb', 'two_hop', 'fallback'
+    name options: 'nllb', 'two_hop', 'fallback', 'word_by_word'
     """
-    registry = {
-        "nllb": NLLBModel,
-        "fallback": FallbackModel,
-    }
     if name == "two_hop":
         hop1 = NLLBModel(src_lang="zho_Hant", tgt_lang="zho_Hans", **kwargs)
         hop2 = NLLBModel(src_lang="zho_Hans", tgt_lang="ind_Latn", **kwargs)
         return TwoHopModel(hop1, hop2)
+
+    if name == "word_by_word":
+        # Build from dataset — caller must not pass neural model kwargs
+        from dataset import DatasetLoader
+        loader = DatasetLoader()
+        dataset = loader.load()
+        fallback = FallbackModel.from_dataset(dataset)
+        vocab = loader.vocab_lookup()
+        return WordByWordModel(fallback, vocab)
+
+    registry = {
+        "nllb": NLLBModel,
+        "fallback": FallbackModel,
+    }
     if name not in registry:
-        raise ValueError(f"Unknown model '{name}'. Available: {list(registry) + ['two_hop']}")
+        raise ValueError(f"Unknown model '{name}'. Available: {list(registry) + ['two_hop', 'word_by_word']}")
     return registry[name](**kwargs)
+
+
+# ─────────────────────────────────────────────
+# Word-by-word model
+# ─────────────────────────────────────────────
+
+class WordByWordModel(BaseModel):
+    """
+    Translates any sentence without requiring it to exist in the dataset.
+
+    Strategy
+    --------
+    1. Try a full-sentence lookup via the inner FallbackModel first — if
+       the whole phrase is in the dataset, return it immediately (better quality).
+    2. Otherwise, split the (tone-stripped, normalised) sentence into individual
+       tokens and look each one up in the vocabulary table.
+    3. Punctuation tokens are passed through as-is.
+    4. Unknown tokens are marked [?token] so the user can see what was missed.
+
+    The result is a word-for-word Indonesian rendering joined with spaces.
+    It is intentionally literal — word order follows the Hokkien source —
+    which is useful for learning and debugging but not fluent prose.
+
+    Parameters
+    ----------
+    fallback : FallbackModel
+        Used for full-sentence lookup (step 1).
+    vocab_lookup : dict[str, str]
+        Raw {word: indonesian} table from the vocabulary block.
+        Tone marks are stripped at build time so keys match POJTokenizer output.
+    """
+
+    PUNCT = set(".,!?;:()[]{}\"'，。！？、；：「」『』【】…—")
+
+    def __init__(self, fallback: "FallbackModel", vocab_lookup: Dict[str, str]):
+        self._fallback = fallback
+        self._vocab: Dict[str, str] = {}
+        for raw_key, val in vocab_lookup.items():
+            stripped = self._strip(raw_key)
+            if stripped not in self._vocab:
+                self._vocab[stripped] = val
+            # Also keep original (Hanzi has no tone marks to strip)
+            if raw_key not in self._vocab:
+                self._vocab[raw_key] = val
+
+    @staticmethod
+    def _strip(text: str) -> str:
+        """Strip POJ combining tone diacritics and lowercase."""
+        import unicodedata
+        nfd = unicodedata.normalize("NFD", text.strip())
+        stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+        return unicodedata.normalize("NFC", stripped).lower()
+
+    # ── Public API ───────────────────────────
+
+    def translate(self, text: str) -> str:
+        result, _ = self.translate_with_breakdown(text)
+        return result
+
+    def translate_with_breakdown(self, text: str) -> "tuple[str, list[tuple[str, str]]]":
+        """
+        Returns (full_translation, breakdown).
+
+        breakdown is a list of (source_token, indonesian) pairs, e.g.:
+            [("goa", "saya"), ("beh", "mau"), ("khi", "pergi")]
+
+        If a full-sentence hit is found, breakdown is [] (whole phrase matched).
+        """
+        # Step 1: full-sentence lookup
+        sentence_result = self._fallback.translate(text)
+        if not sentence_result.startswith("[?]"):
+            return sentence_result, []
+
+        # Step 2: word-by-word via vocabulary
+        from tokenizers import POJTokenizer
+        tokenizer = POJTokenizer()
+        tokens = tokenizer.tokenize(text)
+
+        breakdown: list = []
+        translated_parts: list = []
+
+        for tok in tokens:
+            if tok in self.PUNCT:
+                breakdown.append((tok, tok))
+                translated_parts.append(tok)
+                continue
+
+            key = self._strip(tok)
+            if key in self._vocab:
+                indo = self._vocab[key]
+            else:
+                indo = next(
+                    (v for k, v in self._vocab.items() if k == key),
+                    f"[?{tok}]"
+                )
+
+            breakdown.append((tok, indo))
+            translated_parts.append(indo)
+
+        import re
+        result = " ".join(translated_parts)
+        result = re.sub(r'\s+([.,!?;:])', r'\1', result)
+        return result, breakdown
+
+    def batch_translate(self, texts: list) -> list:
+        return [self.translate(t) for t in texts]
+
+    def vocab_size(self) -> int:
+        return len(self._vocab)

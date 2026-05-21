@@ -38,16 +38,45 @@ class BaseTokenizer(ABC):
 class POJTokenizer(BaseTokenizer):
     """
     Tokenizes Hokkien written in Pe̍h-ōe-jī (POJ) romanization.
-    POJ uses Latin letters + diacritics (macrons, tone marks).
-    Words are space-separated; punctuation is split off.
+
+    Tone marks are OPTIONAL for the user: this tokenizer strips all POJ
+    combining diacritics (macrons, dots above/below, acute/grave accents)
+    during normalization so that "Li ho bo?" and "Lí hó bô?" are treated
+    identically.  The lookup tables in FallbackModel are also pre-stripped,
+    so both sides always match.
     """
 
     # Punctuation characters common in POJ text
     PUNCT_RE = re.compile(r'([，。！？、；：「」『』【】…—\.,!?;:\(\)\[\]])')
 
-    def tokenize(self, text: str) -> List[str]:
-        # Normalize unicode (NFC keeps composed diacritics)
+    @staticmethod
+    def strip_tone_marks(text: str) -> str:
+        """
+        Remove POJ combining tone diacritics from Latin characters.
+
+        Strategy: decompose to NFD (combining chars become separate code
+        points), drop every code point whose Unicode category is Mn
+        (Non-spacing Mark — i.e. combining diacriticals), then recompose
+        to NFC.
+
+        Examples
+        --------
+        "Lí hó bô?"  →  "Li ho bo?"
+        "Pe̍h-ōe-jī" →  "Peh-oe-ji"
+        "cha̍k"       →  "chak"
+        "Góa"        →  "Goa"
+        """
+        nfd = unicodedata.normalize("NFD", text)
+        stripped = "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+        return unicodedata.normalize("NFC", stripped)
+
+    def normalize(self, text: str) -> str:
+        """Full normalization pipeline: NFC → strip tones → lowercase-safe."""
         text = unicodedata.normalize("NFC", text)
+        return self.strip_tone_marks(text)
+
+    def tokenize(self, text: str) -> List[str]:
+        text = self.normalize(text)
         # Split punctuation away from words
         text = self.PUNCT_RE.sub(r' \1 ', text)
         tokens = text.split()
