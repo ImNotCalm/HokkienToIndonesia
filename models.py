@@ -102,7 +102,7 @@ class FallbackModel(BaseModel):
         input that comes through POJTokenizer.
         """
         import unicodedata
-        from tokenizers import POJTokenizer
+        from custom_tokenizers import POJTokenizer
         _poj_strip = POJTokenizer.strip_tone_marks
         norm = lambda s: unicodedata.normalize("NFC", s.strip())
         # For POJ sources, also strip tones so key == what the tokenizer emits
@@ -125,7 +125,7 @@ class FallbackModel(BaseModel):
         try:
             import json
             from pathlib import Path
-            raw_path = Path(__file__).parent / "dataset.json"
+            raw_path = Path(__file__).parent / "data" / "dataset.json"
             raw = json.loads(raw_path.read_text(encoding="utf-8"))
             for item in raw.get("hokkien_mandarin_pivot", []):
                 hok = poj_norm(item["hokkien_poj"])   # tone-stripped POJ key
@@ -318,60 +318,104 @@ class NLLBModel(BaseModel):
 
     def fine_tune(self, dataset, epochs: int = 3, batch_size: int = 8, lr: float = 5e-5, output_dir: str = "checkpoints/nllb"):
         """
-        Fine-tune on a HokkienDataset.
-
-        Requirements: transformers, torch, datasets, evaluate, sacrebleu
-        Install: pip install transformers torch datasets evaluate sacrebleu
+        Fine-tune NLLB menggunakan data kalimat lokal Kelompok 7.
+        Versi Ringan: Murni menggunakan PyTorch Dataset tanpa dependensi library 'datasets' atau 'pyarrow'.
         """
-        try:
-            from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, DataCollatorForSeq2Seq
-            from datasets import Dataset as HFDataset
-            import evaluate
-        except ImportError:
-            raise ImportError("Install: pip install transformers torch datasets evaluate sacrebleu")
+        import torch
+        from torch.utils.data import Dataset as TorchDataset, DataLoader
+        from torch.optim import AdamW
+        from transformers import get_scheduler
 
         self._ensure_loaded()
 
-        pairs = dataset.as_pairs()
-        hf_data = HFDataset.from_dict({
-            "source": [p[0] for p in pairs],
-            "target": [p[1] for p in pairs],
-        })
+        # 1. Definisikan Custom Dataset berbasis PyTorch murni
+        class HokkienTorchDataset(TorchDataset):
+            def __init__(self, pairs, tokenizer, max_length=128):
+                self.pairs = pairs
+                self.tokenizer = tokenizer
+                self.max_length = max_length
 
-        def preprocess(examples):
-            model_inputs = self._tokenizer(
-                examples["source"], max_length=128, truncation=True, padding="max_length"
-            )
-            with self._tokenizer.as_target_tokenizer():
-                labels = self._tokenizer(
-                    examples["target"], max_length=128, truncation=True, padding="max_length"
+            def __len__(self):
+                return len(self.pairs)
+
+            def __getitem__(self, idx):
+                pair = self.pairs[idx]
+                # Tokenisasi Kalimat Sumber (Hokkien)
+                inputs = self.tokenizer(
+                    pair.source, 
+                    max_length=self.max_length, 
+                    truncation=True, 
+                    padding="max_length", 
+                    return_tensors="pt"
                 )
-            model_inputs["labels"] = labels["input_ids"]
-            return model_inputs
+                # Tokenisasi Kalimat Target (Indonesian) menggunakan parameter baru text_target
+                labels = self.tokenizer(
+                    text_target=pair.target, 
+                    max_length=self.max_length, 
+                    truncation=True, 
+                    padding="max_length", 
+                    return_tensors="pt"
+                )
 
-        tokenized = hf_data.map(preprocess, batched=True)
+                labels["input_ids"][0][0] = self.tokenizer.convert_tokens_to_ids("ind_Latn")
+                
+                item = {key: val.squeeze(0) for key, val in inputs.items()}
+                item["labels"] = labels["input_ids"].squeeze(0)
+                return item
 
-        training_args = Seq2SeqTrainingArguments(
-            output_dir=output_dir,
-            num_train_epochs=epochs,
-            per_device_train_batch_size=batch_size,
-            learning_rate=lr,
-            predict_with_generate=True,
-            save_strategy="epoch",
-            logging_steps=10,
-            fp16=self.device == "cuda",
+        # 2. Ambil data kalimat paralel asli dari objek HokkienDataset milikmu
+        pairs = dataset.pairs
+        torch_dataset = HokkienTorchDataset(pairs, self._tokenizer)
+        train_loader = DataLoader(torch_dataset, batch_size=batch_size, shuffle=True)
+
+        # 3. Siapkan Optimizer dan Perangkat Pelatihan
+        optimizer = AdamW(self._model.parameters(), lr=lr)
+        num_training_steps = epochs * len(train_loader)
+        lr_scheduler = get_scheduler(
+            "linear", optimizer=optimizer, num_warmup_steps=0, num_training_steps=num_training_steps
         )
 
-        trainer = Seq2SeqTrainer(
-            model=self._model,
-            args=training_args,
-            train_dataset=tokenized,
-            data_collator=DataCollatorForSeq2Seq(self._tokenizer, model=self._model),
-        )
+        device = torch.device(self.device)
+        self._model.to(device)
+        self._model.train()
 
-        trainer.train()
-        self.save(output_dir)
-        logger.info(f"Fine-tuning complete. Checkpoint at {output_dir}")
+        print(f"[START] Memulai training dengan PyTorch Native Engine pada device: {self.device}...")
+        
+        # 4. Loop Training Jaringan Saraf Tiruan (Murni Manual & Aman)
+        for epoch in range(epochs):
+            total_loss = 0
+            for step, batch in enumerate(train_loader):
+                # Pindahkan data matriks ke CPU/GPU
+                input_ids = batch["input_ids"].to(device)
+                attention_mask = batch["attention_mask"].to(device)
+                labels = batch["labels"].to(device)
+
+                # Forward pass
+                outputs = self._model(
+                    input_ids=input_ids,
+                    attention_mask=attention_mask,
+                    labels=labels
+                )
+                
+                loss = outputs.loss
+                total_loss += loss.item()
+
+                # Backward pass & Optimasi parameter
+                loss.backward()
+                optimizer.step()
+                lr_scheduler.step()
+                optimizer.zero_grad()
+
+                if (step + 1) % 20 == 0 or step == len(train_loader) - 1:
+                    print(f"  Epoch {epoch+1}/{epochs} | Step {step+1}/{len(train_loader)} | Loss: {loss.item():.4f}")
+
+            avg_loss = total_loss / len(train_loader)
+            print(f"[INFO] Selesai Epoch {epoch+1}! Rata-rata Loss: {avg_loss:.4f}")
+
+        # 5. Simpan Model Fisik (.safetensors / config.json) ke direktori keluaran
+        output_path = Path(output_dir)
+        self.save(output_path)
+        print(f"[SUCCESS] Pembelajaran AI NLLB selesai! Checkpoint tersimpan di {output_dir}")
 
 
 # ─────────────────────────────────────────────
@@ -520,7 +564,7 @@ class WordByWordModel(BaseModel):
             return sentence_result, []
 
         # Step 2: word-by-word via vocabulary
-        from tokenizers import POJTokenizer
+        from custom_tokenizers import POJTokenizer
         tokenizer = POJTokenizer()
         tokens = tokenizer.tokenize(text)
         # Pre-strip all tokens for lookup / context matching

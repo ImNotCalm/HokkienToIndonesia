@@ -8,11 +8,7 @@
       "web",
       "vocabulary_lists"
     ],
-    "scripts": [
-      "POJ",
-      "Hanzi",
-      "CJK"
-    ],
+    "scripts": ["POJ", "Hanzi", "CJK"],
     "language_pair": "hok-id"
   },
   "vocabulary": {
@@ -22,6 +18,11 @@
         "poj": "goa",
         "hanzi": "我",
         "indonesian": "saya"
+      },
+      {
+        "poj": "goa",
+        "hanzi": "我",
+        "indonesian": "aku"
       },
       {
         "poj": "li",
@@ -562,6 +563,11 @@
         "poj": "koe bah",
         "hanzi": "雞肉",
         "indonesian": "daging ayam"
+      },
+      {
+        "poj": "koe png",
+        "hanzi": "雞飯",
+        "indonesian": "nasi ayam"
       },
       {
         "poj": "bah",
@@ -2162,6 +2168,1001 @@
     {
       "source": "Goa kian-tiau in-ui Sin.",
       "target": "Saya teguh karena Tuhan.",
+      "domain": "affirmation"
+    },
+    {
+      "source": "Goan beh khi chhai-chhan.",
+      "target": "Kami mau pergi ke sawah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li u-ian bo, peng-iu?",
+      "target": "Kamu baik-baik saja tidak, teman?",
+      "domain": "greeting"
+    },
+    {
+      "source": "I si goa e hian.",
+      "target": "Dia adalah kakak laki-laki saya.",
+      "domain": "family"
+    },
+    {
+      "source": "Chit-jit loh-ho ah, goa kian.",
+      "target": "Hari ini sudah hujan, saya takut.",
+      "domain": "weather"
+    },
+    {
+      "source": "In long teh chiah png.",
+      "target": "Semuanya sedang makan nasi.",
+      "domain": "food"
+    },
+    {
+      "source": "Goa beh be chit-e san.",
+      "target": "Saya mau membeli baju ini.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Li e ma teh lim te bo?",
+      "target": "Nenek kamu sedang minum teh tidak?",
+      "domain": "food"
+    },
+    {
+      "source": "Chit-e chhia chin kin.",
+      "target": "Mobil ini sangat cepat.",
+      "domain": "adjective"
+    },
+    {
+      "source": "I teh chhoe i e ang.",
+      "target": "Dia sedang mencari suaminya.",
+      "domain": "family"
+    },
+    {
+      "source": "Lan tioh tau-saⁿ-kang chhu-lai.",
+      "target": "Kita harus saling membantu di dalam rumah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Am-hng ho, sin-sai.",
+      "target": "Selamat malam, guru.",
+      "domain": "greeting"
+    },
+    {
+      "source": "Chit-ma thinn-khi chin leng.",
+      "target": "Sekarang cuacanya sangat dingin.",
+      "domain": "weather"
+    },
+    {
+      "source": "Goa e pa u chin che chin.",
+      "target": "Ayah saya punya banyak uang.",
+      "domain": "family"
+    },
+    {
+      "source": "Ji-a teh-beh khun ti chhu-lai.",
+      "target": "Anak kecil itu sedang mengantuk di dalam rumah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li ai chiah bah-ban bo?",
+      "target": "Kamu suka makan bakso tidak?",
+      "domain": "food"
+    },
+    {
+      "source": "In-ui loh-ho, so-i goa siong-sim.",
+      "target": "Karena hujan, oleh karena itu saya sedih.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Sin ah, po-pi goa e kian.",
+      "target": "Tuhan, lindungi anak saya.",
+      "domain": "religious"
+    },
+    {
+      "source": "Chit-e tian-oe chin kui bo?",
+      "target": "Apakah telepon ini sangat mahal?",
+      "domain": "commerce"
+    },
+    {
+      "source": "I u nng e chi.",
+      "target": "Dia punya dua kakak perempuan.",
+      "domain": "family"
+    },
+    {
+      "source": "Lan khi soan-lo chhit-tho.",
+      "target": "Ayo kita pergi bermain ke jalan gunung.",
+      "domain": "daily"
+    },
+    {
+      "source": "Chit-jit thinn-khi chin joah.",
+      "target": "Hari ini cuacanya sangat panas.",
+      "domain": "weather"
+    },
+    {
+      "source": "Goa m-chai li e mia.",
+      "target": "Saya tidak tahu nama kamu.",
+      "domain": "common"
+    },
+    {
+      "source": "Li teh cho sian khang-kho?",
+      "target": "Kamu sedang membuat pekerjaan apa?",
+      "domain": "common"
+    },
+    {
+      "source": "In-ui siong-sim, i teh lim chiu.",
+      "target": "Karena sedih, dia sedang minum minuman keras.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Chit-e lo beh khi to-ui sian?",
+      "target": "Jalan ini menuju ke kota mana?",
+      "domain": "location"
+    },
+    {
+      "source": "Goa e kong teh hioh-khun.",
+      "target": "Kakek saya sedang beristirahat.",
+      "domain": "daily"
+    },
+    {
+      "source": "Be-sng kap png long ho-chiah.",
+      "target": "Mie dan nasi semuanya enak.",
+      "domain": "food"
+    },
+    {
+      "source": "Li e pit ti toh bo?",
+      "target": "Apakah pena kamu ada di meja?",
+      "domain": "common"
+    },
+    {
+      "source": "I si goa e bu, i thiang goa.",
+      "target": "Dia adalah ibu saya, dia menyayangi saya.",
+      "domain": "family"
+    },
+    {
+      "source": "Lan u chit-e toa bun-te.",
+      "target": "Kita punya satu masalah besar.",
+      "domain": "common"
+    },
+    {
+      "source": "Goa teh thian i-seng e kong-oe.",
+      "target": "Saya sedang mendengar perkataan dokter.",
+      "domain": "daily"
+    },
+    {
+      "source": "Chit-e ji-a chin chhong-beng.",
+      "target": "Anak kecil ini sangat cerdas.",
+      "domain": "adjective"
+    },
+    {
+      "source": "In beh tng khi chng-lai.",
+      "target": "Mereka mau kembali ke dalam desa.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li kam khi hai-piah chhit-tho bo?",
+      "target": "Kamu berani pergi bermain ke tepi laut tidak?",
+      "domain": "daily"
+    },
+    {
+      "source": "Goa chin khoai-le kap goa e peng-iu.",
+      "target": "Saya sangat bahagia bersama teman saya.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Chit-e chhai chin phang.",
+      "target": "Sayuran ini sangat harum.",
+      "domain": "food"
+    },
+    {
+      "source": "I e bak-chiu u bak-sai.",
+      "target": "Matanya ada air mata.",
+      "domain": "body"
+    },
+    {
+      "source": "Chhu ti hia, chin sui.",
+      "target": "Rumah ada di sana, sangat cantik.",
+      "domain": "location"
+    },
+    {
+      "source": "Li tioh chhoe li e chheh.",
+      "target": "Kamu harus mencari buku kamu.",
+      "domain": "common"
+    },
+    {
+      "source": "Goa beh lim chui, goa chin sian.",
+      "target": "Saya mau minum air, saya sangat lelah.",
+      "domain": "food"
+    },
+    {
+      "source": "Sin-sai, li u joah-che hak-seng?",
+      "target": "Guru, kamu punya berapa banyak siswa?",
+      "domain": "commerce"
+    },
+    {
+      "source": "Chit-e niau chin se, chin sui.",
+      "target": "Kucing ini sangat kecil, sangat cantik.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Goan bo chhiu-ki ti chhiu.",
+      "target": "Kami tidak ada ponsel di tangan.",
+      "domain": "common"
+    },
+    {
+      "source": "I teh kio i e ti.",
+      "target": "Dia sedang memanggil adik laki-lakinya.",
+      "domain": "family"
+    },
+    {
+      "source": "Chit-jit thinn chin peh.",
+      "target": "Hari ini langit sangat putih.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Lan e kok chin toa, u hai.",
+      "target": "Negara kita sangat besar, ada laut.",
+      "domain": "location"
+    },
+    {
+      "source": "Li e chhia u iu bo?",
+      "target": "Apakah mobil kamu ada minyak?",
+      "domain": "common"
+    },
+    {
+      "source": "Goa beh be chit-e tau-hu.",
+      "target": "Saya mau membeli tahu ini.",
+      "domain": "commerce"
+    },
+    {
+      "source": "In-ui siu-khi, i teh phah i e kau.",
+      "target": "Karena marah, dia sedang memukul anjingnya.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Chit-e chhiu-hioh chin chhen.",
+      "target": "Daun pohon ini sangat hijau.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Goa e sim chin an-sim hian-chai.",
+      "target": "Hati saya sangat tenang sekarang.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Li kam lim chit-e chiu bo?",
+      "target": "Kamu berani minum minuman keras ini tidak?",
+      "domain": "food"
+    },
+    {
+      "source": "I si siong-lang, i boe be-sng.",
+      "target": "Dia adalah pedagang, dia menjual mie.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Goan long tioh khi chhu-lai.",
+      "target": "Kami semuanya harus pergi ke dalam rumah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Chit-e lo chin phai, mai kian.",
+      "target": "Jalan ini buruk, jangan berjalan.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li e chi u chit-e kian.",
+      "target": "Adik perempuan kamu punya satu anak.",
+      "domain": "family"
+    },
+    {
+      "source": "Goa teh tan goa e pa-bu.",
+      "target": "Saya sedang menunggu orang tua saya.",
+      "domain": "daily"
+    },
+    {
+      "source": "M̄-bian kheh-khi, chit-e si goa e tau.",
+      "target": "Sama-sama, ini adalah bantuan saya.",
+      "domain": "courtesy"
+    },
+    {
+      "source": "Chit-ma loh-ho, lan mai khi chhai-chhan.",
+      "target": "Sekarang hujan, kita jangan pergi ke sawah.",
+      "domain": "weather"
+    },
+    {
+      "source": "I teh cho chit-e toa toh.",
+      "target": "Dia sedang membuat satu meja besar.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goa chin gian goa e chhu-lai lâng.",
+      "target": "Saya sangat rindu orang di dalam rumah saya.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Li e bak-chiu chin ho-khoan.",
+      "target": "Mata kamu sangat enak dilihat.",
+      "domain": "body"
+    },
+    {
+      "source": "Chit-e hoe chin ang, chin sui.",
+      "target": "Bunga ini sangat merah, sangat cantik.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "In long u u-ian e sim.",
+      "target": "Mereka semuanya punya hati yang baik.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Goa beh chhoe chit-e i-seng.",
+      "target": "Saya mau mencari dokter ini.",
+      "domain": "common"
+    },
+    {
+      "source": "Chit-e mn chin toa, chin nge.",
+      "target": "Pintu ini sangat besar, sangat keras.",
+      "domain": "location"
+    },
+    {
+      "source": "Li ai chiah ti bah iah gu bah?",
+      "target": "Kamu suka makan daging babi atau daging sapi?",
+      "domain": "food"
+    },
+    {
+      "source": "Goan teh thian goe-niu e im-gak.",
+      "target": "Kami sedang mendengarkan musik bulan.",
+      "domain": "daily"
+    },
+    {
+      "source": "I e chhiu chin khin, chin iong.",
+      "target": "Tangannya sangat ringan, sangat kuat.",
+      "domain": "body"
+    },
+    {
+      "source": "Lan tioh ho chit-e lang chin.",
+      "target": "Kita harus memberi orang ini uang.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Goa hoan-lo chit-e ji-a e sin-khu.",
+      "target": "Saya khawatir tubuh anak kecil ini.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Li e chheh ti to-ui thang?",
+      "target": "Buku kamu di jendela mana?",
+      "domain": "location"
+    },
+    {
+      "source": "Chit-jit u chit-thau, chin joah.",
+      "target": "Hari ini ada matahari, sangat panas.",
+      "domain": "weather"
+    },
+    {
+      "source": "In-ui i si goa e peng-iu, goa tau i.",
+      "target": "Karena dia adalah teman saya, saya membantu dia.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goa m-kam ho li khi hai-piah.",
+      "target": "Saya tidak rela memberi kamu pergi ke laut.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Chit-ma u chit e chiah-pah khun-ho e ji-a.",
+      "target": "Sekarang ada satu anak yang tidur yang nyenyak.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li e chhiu-ki si chit-e bo?",
+      "target": "Apakah ponsel kamu yang ini?",
+      "domain": "common"
+    },
+    {
+      "source": "Goan beh chiah koe bah kap nn.",
+      "target": "Kami mau makan daging ayam dan telur.",
+      "domain": "food"
+    },
+    {
+      "source": "I chin u courage, i mai kian soan-lo.",
+      "target": "Dia sangat berani, dia jangan takut jalan gunung.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Chit-e poan-me, goa u chit-e bun-te.",
+      "target": "Tengah malam ini, saya punya satu pertanyaan.",
+      "domain": "daily"
+    },
+    {
+      "source": "Lan long si In-ni lang, lan siong-ho thiang.",
+      "target": "Kita semuanya adalah orang Indonesia, kita saling menyayangi.",
+      "domain": "identity"
+    },
+    {
+      "source": "Goa teh boe chit-e phang e te.",
+      "target": "Saya sedang menjual teh yang harum ini.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Li e kha ti toh au-piah bo?",
+      "target": "Apakah kaki kamu ada di belakang meja?",
+      "domain": "body"
+    },
+    {
+      "source": "Chit-e chng chin an-lok, chin sui.",
+      "target": "Desa ini sangat damai, sangat cantik.",
+      "domain": "location"
+    },
+    {
+      "source": "I teh phah-sng i e au-lai ni.",
+      "target": "Dia sedang berencana tahun kemudian dia.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goan long m-hiau kong Hok-kien-oe.",
+      "target": "Kami semuanya tidak bisa bicara bahasa Hokkien.",
+      "domain": "common"
+    },
+    {
+      "source": "Chit-e chhai chin chhau, goa m-ai chiah.",
+      "target": "Sayuran ini sangat bau, saya tidak suka makan.",
+      "domain": "food"
+    },
+    {
+      "source": "Li u chit chheng e koe bo?",
+      "target": "Apakah kamu punya seribu buah?",
+      "domain": "commerce"
+    },
+    {
+      "source": "In e chhia teh khi to-ui siong-lo?",
+      "target": "Mobil mereka sedang pergi ke jalan kota mana?",
+      "domain": "location"
+    },
+    {
+      "source": "Goa e pa-bu si chin u-tai e lang.",
+      "target": "Orang tua saya adalah orang yang sangat hebat.",
+      "domain": "family"
+    },
+    {
+      "source": "Chit-ma cha-khi, thinn-khi chin ho.",
+      "target": "Sekarang pagi, cuacanya sangat bagus.",
+      "domain": "weather"
+    },
+    {
+      "source": "Li e pit ti goa e chheh-lai.",
+      "target": "Pena kamu ada di dalam buku saya.",
+      "domain": "common"
+    },
+    {
+      "source": "I teh lim iam-chui iah thng-chui?",
+      "target": "Dia sedang minum air garam atau air gula?",
+      "domain": "food"
+    },
+    {
+      "source": "Goan u nng e se e kau.",
+      "target": "Kami punya dua anjing yang kecil.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Lan tioh ki-to ho lan e kok.",
+      "target": "Kita harus berdoa untuk negara kita.",
+      "domain": "religious"
+    },
+    {
+      "source": "Chit-e lang chin ok, i phah i e kian.",
+      "target": "Orang ini sangat jahat, dia memukul anaknya.",
+      "domain": "family"
+    },
+    {
+      "source": "Goa teh hioh-khun ti chit-e chhiu au-piah.",
+      "target": "Saya sedang beristirahat di belakang pohon ini.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li kam chai chit-e si sian lo?",
+      "target": "Apakah kamu tahu ini jalan apa?",
+      "domain": "common"
+    },
+    {
+      "source": "In long teh chhoe chit-e se mn.",
+      "target": "Mereka semuanya sedang mencari pintu kecil ini.",
+      "domain": "location"
+    },
+    {
+      "source": "Chit-ma i-keng poan-me, lan khi khun ah.",
+      "target": "Sekarang sudah tengah malam, ayo kita tidur.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goa beh chiah png.",
+      "target": "Saya mau makan nasi.",
+      "domain": "food"
+    },
+    {
+      "source": "Li teh lim te bo?",
+      "target": "Apakah kamu sedang minum teh?",
+      "domain": "food"
+    },
+    {
+      "source": "I ai chiah bah-ban.",
+      "target": "Dia suka makan bakso.",
+      "domain": "food"
+    },
+    {
+      "source": "Lan khi chiah tau-hu.",
+      "target": "Ayo kita pergi makan tahu.",
+      "domain": "food"
+    },
+    {
+      "source": "Goan boe ti bah.",
+      "target": "Kami menjual daging babi.",
+      "domain": "food"
+    },
+    {
+      "source": "In beh be gu bah.",
+      "target": "Mereka mau membeli daging sapi.",
+      "domain": "food"
+    },
+    {
+      "source": "Chit-e chhai chin ho-chiah.",
+      "target": "Sayuran ini sangat enak.",
+      "domain": "food"
+    },
+    {
+      "source": "Hit-e te chin phang.",
+      "target": "Teh itu sangat harum.",
+      "domain": "food"
+    },
+    {
+      "source": "Goa m-ai lim chiu.",
+      "target": "Saya tidak suka minum minuman keras.",
+      "domain": "food"
+    },
+    {
+      "source": "Li beh chiah koe bah bo?",
+      "target": "Kamu mau makan daging ayam tidak?",
+      "domain": "food"
+    },
+    {
+      "source": "I teh chiah koe png.",
+      "target": "Dia sedang makan nasi ayam.",
+      "domain": "food"
+    },
+    {
+      "source": "Lan long teh lim chui.",
+      "target": "Kita semuanya sedang minum air.",
+      "domain": "food"
+    },
+    {
+      "source": "Goan beh be be-sng.",
+      "target": "Kami mau membeli mie.",
+      "domain": "food"
+    },
+    {
+      "source": "In bo chiah nn.",
+      "target": "Mereka tidak makan telur.",
+      "domain": "food"
+    },
+    {
+      "source": "Chit-e bah-ban chin ho-chiah.",
+      "target": "Bakso ini sangat enak.",
+      "domain": "food"
+    },
+    {
+      "source": "Hit-e chhai chin chhau.",
+      "target": "Sayuran itu sangat bau.",
+      "domain": "food"
+    },
+    {
+      "source": "Goa teh cho png.",
+      "target": "Saya sedang membuat nasi.",
+      "domain": "food"
+    },
+    {
+      "source": "Li tioh lim chui.",
+      "target": "Kamu harus minum air.",
+      "domain": "food"
+    },
+    {
+      "source": "I iau teh chiah chhai.",
+      "target": "Dia masih sedang makan sayuran.",
+      "domain": "food"
+    },
+    {
+      "source": "Lan chiah png kap lim te.",
+      "target": "Kita makan nasi dan minum teh.",
+      "domain": "food"
+    },
+    {
+      "source": "Goa beh tng khi chhu.",
+      "target": "Saya mau kembali ke rumah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li khi to-ui?",
+      "target": "Kamu pergi ke mana?",
+      "domain": "location"
+    },
+    {
+      "source": "I lai goan chhu.",
+      "target": "Dia datang ke rumah kami.",
+      "domain": "daily"
+    },
+    {
+      "source": "Lan khi chng-lai chhit-tho.",
+      "target": "Ayo kita pergi bermain ke dalam desa.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goan beh khi hai-piah.",
+      "target": "Kami mau pergi ke tepi laut.",
+      "domain": "daily"
+    },
+    {
+      "source": "In teh kian lo.",
+      "target": "Mereka sedang berjalan di jalan.",
+      "domain": "daily"
+    },
+    {
+      "source": "Chit-e chhu chin toa.",
+      "target": "Rumah ini sangat besar.",
+      "domain": "location"
+    },
+    {
+      "source": "Hit-e sian chin se.",
+      "target": "Kota itu sangat kecil.",
+      "domain": "location"
+    },
+    {
+      "source": "Goa m khi chhan.",
+      "target": "Saya tidak pergi ke sawah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Li beh khi chhu-goa bo?",
+      "target": "Kamu mau pergi ke luar rumah tidak?",
+      "domain": "daily"
+    },
+    {
+      "source": "I teh hioh-khun ti chhu-lai.",
+      "target": "Dia sedang beristirahat di dalam rumah.",
+      "domain": "daily"
+    },
+    {
+      "source": "Lan long khi soan-lo.",
+      "target": "Kita semuanya pergi ke jalan gunung.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goan tng khi ah.",
+      "target": "Kami sudah kembali.",
+      "domain": "daily"
+    },
+    {
+      "source": "In beh lai chit-e sian.",
+      "target": "Mereka mau datang ke kota ini.",
+      "domain": "location"
+    },
+    {
+      "source": "Chit-e lo beh khi to-ui?",
+      "target": "Jalan ini menuju ke mana?",
+      "domain": "location"
+    },
+    {
+      "source": "Hit-e mn chin toa.",
+      "target": "Pintu itu sangat besar.",
+      "domain": "location"
+    },
+    {
+      "source": "Goa teh chhoe chit-e chhu.",
+      "target": "Saya sedang mencari rumah ini.",
+      "domain": "location"
+    },
+    {
+      "source": "Li ti chhu-lai bo?",
+      "target": "Apakah kamu ada di dalam rumah?",
+      "domain": "location"
+    },
+    {
+      "source": "I teh khi hai.",
+      "target": "Dia sedang pergi ke laut.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goa e pa si i-seng.",
+      "target": "Ayah saya adalah dokter.",
+      "domain": "family"
+    },
+    {
+      "source": "Li e bu chin sui.",
+      "target": "Ibu kamu sangat cantik.",
+      "domain": "family"
+    },
+    {
+      "source": "I u chit-e kian.",
+      "target": "Dia punya satu anak.",
+      "domain": "family"
+    },
+    {
+      "source": "Lan e peng-iu che.",
+      "target": "Teman kita banyak.",
+      "domain": "family"
+    },
+    {
+      "source": "Goan e sin-sai ho.",
+      "target": "Guru kami bagus.",
+      "domain": "family"
+    },
+    {
+      "source": "In si Han-kok lang.",
+      "target": "Mereka adalah orang korea.",
+      "domain": "identity"
+    },
+    {
+      "source": "Chit-e ji-a chin chhong-beng.",
+      "target": "Anak kecil ini sangat cerdas.",
+      "domain": "family"
+    },
+    {
+      "source": "Hit-e hak-seng kut-lat.",
+      "target": "Siswa itu gigih.",
+      "domain": "common"
+    },
+    {
+      "source": "Goa e hian teh khun.",
+      "target": "Kakak laki-laki saya sedang tidur.",
+      "domain": "family"
+    },
+    {
+      "source": "Li e ti teh cho-khang bo?",
+      "target": "Apakah adik laki-laki kamu sedang bekerja?",
+      "domain": "family"
+    },
+    {
+      "source": "I e chi teh lim te.",
+      "target": "Kakak perempuan nya sedang minum teh.",
+      "domain": "family"
+    },
+    {
+      "source": "Goan e moe u chit-e mia.",
+      "target": "Adik perempuan kami punya satu nama.",
+      "domain": "family"
+    },
+    {
+      "source": "In e kong teh hioh-khun.",
+      "target": "Kakek mereka sedang beristirahat.",
+      "domain": "family"
+    },
+    {
+      "source": "Chit-e siong-lang boe chhia.",
+      "target": "Pedagang ini menjual mobil.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Hit-e i-seng thiang ji-a.",
+      "target": "Dokter itu menyayangi anak kecil.",
+      "domain": "family"
+    },
+    {
+      "source": "Goa e bo chin ho.",
+      "target": "Istri saya sangat baik.",
+      "domain": "family"
+    },
+    {
+      "source": "Li e ang ti to-ui?",
+      "target": "Suami kamu di mana?",
+      "domain": "family"
+    },
+    {
+      "source": "I si goa e peng-iu.",
+      "target": "Dia adalah teman saya.",
+      "domain": "family"
+    },
+    {
+      "source": "Lan long si In-ni lang.",
+      "target": "Kita semuanya adalah orang Indonesia.",
+      "domain": "identity"
+    },
+    {
+      "source": "In e ma teh ki-to.",
+      "target": "Nenek mereka sedang berdoa.",
+      "domain": "religious"
+    },
+    {
+      "source": "Chit-ma loh-ho ah.",
+      "target": "Sekarang sudah hujan.",
+      "domain": "weather"
+    },
+    {
+      "source": "Chit-jit thinn-khi chin joah.",
+      "target": "Hari ini cuacanya sangat panas.",
+      "domain": "weather"
+    },
+    {
+      "source": "Cha-khi thinn-khi chin leng.",
+      "target": "Pagi hari cuacanya sangat dingin.",
+      "domain": "weather"
+    },
+    {
+      "source": "Am-hng bo loh-ho.",
+      "target": "Sore hari tidak hujan.",
+      "domain": "weather"
+    },
+    {
+      "source": "Chit-e chhiu-hioh chin chhen.",
+      "target": "Daun pohon ini sangat hijau.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Hit-e hoe chin ang.",
+      "target": "Bunga itu sangat merah.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Goa kian loh-ho.",
+      "target": "Saya takut hujan.",
+      "domain": "weather"
+    },
+    {
+      "source": "Li khoan chit-e goe-niu.",
+      "target": "Kamu melihat bulan ini.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "I ai chit-e chhin.",
+      "target": "Dia suka bintang ini.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Lan teh khoan jit-thau.",
+      "target": "Kita sedang melihat matahari.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Chit-e kau chin se.",
+      "target": "Anjing ini sangat kecil.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Hit-e niau chin sui.",
+      "target": "Kucing itu sangat cantik.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Goa e chng u soan.",
+      "target": "Desa saya ada gunung.",
+      "domain": "nature_environment"
+    },
+    {
+      "source": "Li e chhu ti hai-piah.",
+      "target": "Rumah kamu di tepi laut.",
+      "domain": "location"
+    },
+    {
+      "source": "In-ui loh-ho, so-i goa siong-sim.",
+      "target": "Karena hujan, oleh karena itu saya sedih.",
+      "domain": "emotion"
+    },
+    {
+      "source": "Goa beh be chit-e chheh.",
+      "target": "Saya mau membeli buku ini.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Li u pit bo?",
+      "target": "Kamu punya pena tidak?",
+      "domain": "common"
+    },
+    {
+      "source": "I e tian-oe ti toh.",
+      "target": "Telepon dia ada di meja.",
+      "domain": "common"
+    },
+    {
+      "source": "Chit-e chhia chin kin.",
+      "target": "Mobil ini sangat cepat.",
+      "domain": "adjective"
+    },
+    {
+      "source": "Hit-e chun chin toa.",
+      "target": "Kapal itu sangat besar.",
+      "domain": "adjective"
+    },
+    {
+      "source": "Goan bo chhiu-ki ti chhiu.",
+      "target": "Kami tidak ada ponsel di tangan.",
+      "domain": "common"
+    },
+    {
+      "source": "In teh khoan tian-nau.",
+      "target": "Mereka sedang melihat komputer.",
+      "domain": "common"
+    },
+    {
+      "source": "Chit-e poan ti to-ui?",
+      "target": "Mangkuk ini di mana?",
+      "domain": "common"
+    },
+    {
+      "source": "Goa beh be chit-e san.",
+      "target": "Saya mau membeli baju ini.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Li e pit ti goa e chheh-lai.",
+      "target": "Pena kamu ada di dalam buku saya.",
+      "domain": "common"
+    },
+    {
+      "source": "I teh chhoe i e chhiu-ki.",
+      "target": "Dia sedang mencari ponselnya.",
+      "domain": "common"
+    },
+    {
+      "source": "Lan u chit-e toa bun-te.",
+      "target": "Kita punya satu masalah besar.",
+      "domain": "common"
+    },
+    {
+      "source": "Goan m-chai li e mia.",
+      "target": "Kami tidak tahu nama kamu.",
+      "domain": "common"
+    },
+    {
+      "source": "In hiau kong Hok-kien-oe bo?",
+      "target": "Apakah mereka bisa bicara bahasa Hokkien?",
+      "domain": "common"
+    },
+    {
+      "source": "Chit-e sian u chit chheng lang.",
+      "target": "Kota ini ada seribu orang.",
+      "domain": "common"
+    },
+    {
+      "source": "Hit-e lang u chit ban chi.",
+      "target": "Orang itu punya sepuluh ribu uang.",
+      "domain": "commerce"
+    },
+    {
+      "source": "Goa teh tan li e tian-oe.",
+      "target": "Saya sedang menunggu telepon kamu.",
+      "domain": "common"
+    },
+    {
+      "source": "Li mai phah chit-e kau.",
+      "target": "Kamu jangan memukul anjing ini.",
+      "domain": "common"
+    },
+    {
+      "source": "I teh kio i e peng-iu.",
+      "target": "Dia sedang memanggil temannya.",
+      "domain": "common"
+    },
+    {
+      "source": "Lan long tioh tau-san-kang.",
+      "target": "Kita semuanya harus saling membantu.",
+      "domain": "daily"
+    },
+    {
+      "source": "Goan teh hioh-khun hian-chai.",
+      "target": "Kami sedang beristirahat sekarang.",
+      "domain": "daily"
+    },
+    {
+      "source": "In-ui sian, goa beh khun.",
+      "target": "Karena lelah, saya mau tidur.",
+      "domain": "daily"
+    },
+    {
+      "source": "Chit-e mn beh khi to-ui?",
+      "target": "Pintu ini menuju ke mana?",
+      "domain": "common"
+    },
+    {
+      "source": "Goa siong-sin li e pa-bu.",
+      "target": "Saya percaya orang tua kamu.",
+      "domain": "affirmation"
+    },
+    {
+      "source": "Li chin ui-tai kap kut-lat.",
+      "target": "Kamu sangat hebat dan gigih.",
       "domain": "affirmation"
     }
   ],

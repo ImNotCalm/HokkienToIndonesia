@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from dataset import DatasetLoader
-from tokenizers import get_tokenizer
+from custom_tokenizers import get_tokenizer
 from models import (
     FallbackModel, WordByWordModel, IndonesianToHokkienModel, get_model
 )
@@ -305,12 +305,30 @@ def main():
 
     # ── Build model ───────────────────────────────────────────────────────
     if direction == "id_to_hok":
-        if args.model and args.model != "word_by_word":
-            print(f"[WARN] --model is ignored for id_to_hok; using built-in reverse model.")
-        model = build_id_to_hok()
-        print(f"[INFO] IndonesianToHokkienModel — "
-              f"{model.sentence_table_size()} sentence entries, "
-              f"{model.vocab_size()} vocab entries.")
+        if args.model == "nllb":
+            print(f"[INFO] Loading {args.model} model (this may take a moment)…")
+            checkpoint_path = "./checkpoints/nllb_taiwanese"
+            
+            if Path(checkpoint_path).exists():
+                # Memuat model NLLB hasil training dengan arah bahasa Indonesia -> Hokkien
+                model = get_model(
+                    "nllb", 
+                    checkpoint=checkpoint_path, 
+                    src_lang="ind_Latn", 
+                    tgt_lang="min_Latn", 
+                    device="cpu"
+                )
+            else:
+                print("[WARN] Checkpoint fine-tuned tidak ditemukan! Menggunakan pre-trained base.")
+                model = get_model("nllb", src_lang="ind_Latn", tgt_lang="min_Latn", device="cpu")
+        else:
+            # Jika tidak memilih nllb, otomatis pakai kamus balik bawaan kelompokmu
+            if args.model and args.model != "word_by_word":
+                print(f"[WARN] --model {args.model} is not supported for id_to_hok; falling back to built-in reverse model.")
+            model = build_id_to_hok()
+            print(f"[INFO] IndonesianToHokkienModel — "
+                  f"{model.sentence_table_size()} sentence entries, "
+                  f"{model.vocab_size()} vocab entries.")
     else:
         # hok_to_id
         chosen = args.model or "word_by_word"
@@ -326,8 +344,17 @@ def main():
                   f"{stats['pivot_poj_to_mandarin']} pivot (POJ→Mandarin), "
                   f"{stats['pivot_mandarin_to_id']} pivot (Mandarin→ID).")
         else:
-            print(f"[INFO] Loading {chosen} model (this may take a moment)…")
-            model = get_model(chosen, device=args.device)
+            print(f"[INFO] Loading {args.model} model (this may take a moment)…")
+
+            if chosen == "nllb":
+                checkpoint_path = "./checkpoints/nllb_taiwanese"
+                if Path(checkpoint_path).exists():
+                    model = get_model(chosen, checkpoint=checkpoint_path, device="cpu")
+                else:
+                    print("[WARN] Checkpoint fine-tuned tidak ditemukan! Menggunakan pre-trained base.")
+                    model = get_model(chosen, device="cpu")
+            else:
+                model = get_model(chosen, device=args.device)
 
     # ── Dispatch ──────────────────────────────────────────────────────────
     if args.text:
