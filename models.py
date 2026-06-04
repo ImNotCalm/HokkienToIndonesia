@@ -226,7 +226,7 @@ class NLLBModel(BaseModel):
         src_lang: str = "min_Latn",
         tgt_lang: str = "ind_Latn",
         checkpoint: str = DEFAULT_CHECKPOINT,
-        device: str = "cpu",
+        device: str = "cuda",
         max_new_tokens: int = 128,
     ):
         self.src_lang = src_lang
@@ -244,10 +244,18 @@ class NLLBModel(BaseModel):
     def _ensure_loaded(self):
         if self._loaded:
             return
-        try:
-            from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
-            import torch
 
+        # Check top-level dependencies first, before doing anything else
+        try:
+            import torch
+            from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+        except ImportError as e:
+            raise ImportError(
+                "transformers and torch are required for NLLBModel.\n"
+                "Install with: pip install transformers torch sentencepiece"
+            ) from e
+
+        try:
             logger.info(f"Loading NLLB model: {self.checkpoint}")
             self._tokenizer = AutoTokenizer.from_pretrained(
                 self.checkpoint,
@@ -258,11 +266,8 @@ class NLLBModel(BaseModel):
             self._model.eval()
             self._loaded = True
             logger.info("Model loaded successfully.")
-        except ImportError:
-            raise ImportError(
-                "transformers and torch are required for NLLBModel.\n"
-                "Install with: pip install transformers torch sentencepiece"
-            )
+        except Exception as e:
+            raise RuntimeError(f"Failed to load NLLB model: {e}") from e
 
     # ── Inference ────────────────────────────
 
@@ -320,6 +325,9 @@ class NLLBModel(BaseModel):
         """
         Fine-tune NLLB menggunakan data kalimat lokal Kelompok 7.
         Versi Ringan: Murni menggunakan PyTorch Dataset tanpa dependensi library 'datasets' atau 'pyarrow'.
+
+        Arah translasi ditentukan dari self.src_lang dan self.tgt_lang yang sudah
+        diset saat konstruksi NLLBModel — tidak ada asumsi hardcoded.
         """
         import torch
         from torch.utils.data import Dataset as TorchDataset, DataLoader
@@ -328,11 +336,20 @@ class NLLBModel(BaseModel):
 
         self._ensure_loaded()
 
+        # Token ID bahasa target yang akan di-inject ke posisi pertama label
+        tgt_lang_token_id = self._tokenizer.convert_tokens_to_ids(self.tgt_lang)
+        if tgt_lang_token_id == self._tokenizer.unk_token_id:
+            raise ValueError(
+                f"Kode bahasa '{self.tgt_lang}' tidak ditemukan di vocab tokenizer NLLB. "
+                f"Pastikan menggunakan kode FLORES-200 yang valid, misalnya 'ind_Latn' atau 'min_Latn'."
+            )
+
         # 1. Definisikan Custom Dataset berbasis PyTorch murni
         class HokkienTorchDataset(TorchDataset):
-            def __init__(self, pairs, tokenizer, max_length=128):
+            def __init__(self, pairs, tokenizer, tgt_token_id, max_length=128):
                 self.pairs = pairs
                 self.tokenizer = tokenizer
+                self.tgt_token_id = tgt_token_id
                 self.max_length = max_length
 
             def __len__(self):
@@ -340,32 +357,34 @@ class NLLBModel(BaseModel):
 
             def __getitem__(self, idx):
                 pair = self.pairs[idx]
-                # Tokenisasi Kalimat Sumber (Hokkien)
+                # Tokenisasi Kalimat Sumber
                 inputs = self.tokenizer(
-                    pair.source, 
-                    max_length=self.max_length, 
-                    truncation=True, 
-                    padding="max_length", 
+                    pair.source,
+                    max_length=self.max_length,
+                    truncation=True,
+                    padding="max_length",
                     return_tensors="pt"
                 )
-                # Tokenisasi Kalimat Target (Indonesian) menggunakan parameter baru text_target
+                # Tokenisasi Kalimat Target — gunakan text_target agar tokenizer
+                # memakai vocab sisi decoder, bukan encoder
                 labels = self.tokenizer(
-                    text_target=pair.target, 
-                    max_length=self.max_length, 
-                    truncation=True, 
-                    padding="max_length", 
+                    text_target=pair.target,
+                    max_length=self.max_length,
+                    truncation=True,
+                    padding="max_length",
                     return_tensors="pt"
                 )
+                # Paksa token BOS decoder ke bahasa target yang benar
+                # (menggantikan asumsi hardcoded "ind_Latn" sebelumnya)
+                labels["input_ids"][0][0] = self.tgt_token_id
 
-                labels["input_ids"][0][0] = self.tokenizer.convert_tokens_to_ids("ind_Latn")
-                
                 item = {key: val.squeeze(0) for key, val in inputs.items()}
                 item["labels"] = labels["input_ids"].squeeze(0)
                 return item
 
-        # 2. Ambil data kalimat paralel asli dari objek HokkienDataset milikmu
+        # 2. Ambil data kalimat paralel asli dari objek HokkienDataset
         pairs = dataset.pairs
-        torch_dataset = HokkienTorchDataset(pairs, self._tokenizer)
+        torch_dataset = HokkienTorchDataset(pairs, self._tokenizer, tgt_lang_token_id)
         train_loader = DataLoader(torch_dataset, batch_size=batch_size, shuffle=True)
 
         # 3. Siapkan Optimizer dan Perangkat Pelatihan
@@ -379,28 +398,26 @@ class NLLBModel(BaseModel):
         self._model.to(device)
         self._model.train()
 
-        print(f"[START] Memulai training dengan PyTorch Native Engine pada device: {self.device}...")
-        
-        # 4. Loop Training Jaringan Saraf Tiruan (Murni Manual & Aman)
+        print(f"[START] Memulai training {self.src_lang} → {self.tgt_lang} "
+              f"pada device: {self.device}...")
+
+        # 4. Loop Training
         for epoch in range(epochs):
             total_loss = 0
             for step, batch in enumerate(train_loader):
-                # Pindahkan data matriks ke CPU/GPU
                 input_ids = batch["input_ids"].to(device)
                 attention_mask = batch["attention_mask"].to(device)
                 labels = batch["labels"].to(device)
 
-                # Forward pass
                 outputs = self._model(
                     input_ids=input_ids,
                     attention_mask=attention_mask,
                     labels=labels
                 )
-                
+
                 loss = outputs.loss
                 total_loss += loss.item()
 
-                # Backward pass & Optimasi parameter
                 loss.backward()
                 optimizer.step()
                 lr_scheduler.step()
@@ -412,10 +429,174 @@ class NLLBModel(BaseModel):
             avg_loss = total_loss / len(train_loader)
             print(f"[INFO] Selesai Epoch {epoch+1}! Rata-rata Loss: {avg_loss:.4f}")
 
-        # 5. Simpan Model Fisik (.safetensors / config.json) ke direktori keluaran
+        # 5. Simpan Model ke direktori keluaran
         output_path = Path(output_dir)
         self.save(output_path)
         print(f"[SUCCESS] Pembelajaran AI NLLB selesai! Checkpoint tersimpan di {output_dir}")
+
+
+# ─────────────────────────────────────────────
+# Bidirectional NLLB Trainer
+# ─────────────────────────────────────────────
+
+class BidirectionalNLLBTrainer:
+    """
+    Melatih satu model NLLB untuk dua arah secara bergiliran:
+      - Hokkien (min_Latn) → Indonesian (ind_Latn)
+      - Indonesian (ind_Latn) → Hokkien (min_Latn)
+
+    Kedua arah berbagi bobot model yang sama (weight sharing), sehingga
+    menghemat memori GPU dan mendorong representasi internal yang lebih umum.
+    Model disimpan sekali ke output_dir setelah semua arah selesai dilatih.
+
+    Parameters
+    ----------
+    hokkien_lang : str
+        Kode FLORES-200 untuk Hokkien, default 'min_Latn'.
+    indonesian_lang : str
+        Kode FLORES-200 untuk Indonesia, default 'ind_Latn'.
+    checkpoint : str
+        HuggingFace model ID atau path lokal.
+    device : str
+        'cpu', 'cuda', atau 'mps'.
+    max_new_tokens : int
+        Anggaran token saat inferensi.
+    """
+
+    def __init__(
+        self,
+        hokkien_lang: str = "min_Latn",
+        indonesian_lang: str = "ind_Latn",
+        checkpoint: str = NLLBModel.DEFAULT_CHECKPOINT,
+        device: str = "cuda",
+        max_new_tokens: int = 128,
+    ):
+        self.hokkien_lang = hokkien_lang
+        self.indonesian_lang = indonesian_lang
+
+        # Kedua NLLBModel dibuat dengan checkpoint yang sama agar model & tokenizer
+        # hanya diunduh / dimuat sekali.  Setelah _ensure_loaded() dipanggil pada
+        # hok_to_id, kita injeksikan objek yang sama ke id_to_hok sehingga
+        # keduanya benar-benar berbagi satu set bobot.
+        self.hok_to_id = NLLBModel(
+            src_lang=hokkien_lang,
+            tgt_lang=indonesian_lang,
+            checkpoint=checkpoint,
+            device=device,
+            max_new_tokens=max_new_tokens,
+        )
+        self.id_to_hok = NLLBModel(
+            src_lang=indonesian_lang,
+            tgt_lang=hokkien_lang,
+            checkpoint=checkpoint,
+            device=device,
+            max_new_tokens=max_new_tokens,
+        )
+
+    def _share_weights(self):
+        """
+        Setelah hok_to_id dimuat, injeksikan model & tokenizer yang sama
+        ke id_to_hok agar keduanya benar-benar melatih satu model tunggal.
+        """
+        self.id_to_hok._model = self.hok_to_id._model
+        self.id_to_hok._tokenizer = self.hok_to_id._tokenizer
+        self.id_to_hok._loaded = True
+
+    def _make_reverse_dataset(self, forward_dataset):
+        """
+        Buat dataset terbalik dari dataset maju:
+        tiap pair.source ↔ pair.target dibalik posisinya.
+        Menggunakan kelas anonim ringan agar tidak perlu mengubah DatasetLoader.
+        """
+        class ReversedPair:
+            __slots__ = ("source", "target")
+            def __init__(self, source, target):
+                self.source = source
+                self.target = target
+
+        class ReversedDataset:
+            def __init__(self, pairs):
+                self.pairs = [ReversedPair(p.target, p.source) for p in pairs]
+            def __len__(self):
+                return len(self.pairs)
+
+        return ReversedDataset(forward_dataset.pairs)
+
+    def train(
+        self,
+        forward_dataset,
+        reverse_dataset=None,
+        epochs: int = 3,
+        batch_size: int = 4,
+        lr: float = 5e-5,
+        output_dir: str = "checkpoints/nllb_bidirectional",
+    ):
+        """
+        Latih model secara bergantian untuk kedua arah pada setiap epoch.
+
+        Parameters
+        ----------
+        forward_dataset :
+            Dataset kalimat paralel Hokkien → Indonesian (dari DatasetLoader).
+        reverse_dataset : optional
+            Dataset kalimat paralel Indonesian → Hokkien.  Jika tidak disediakan,
+            dataset ini dibangun otomatis dengan membalik pasangan dari forward_dataset.
+        epochs, batch_size, lr, output_dir :
+            Hyperparameter training — sama persis dengan NLLBModel.fine_tune().
+        """
+        # Muat model sekali, lalu bagikan ke kedua arah
+        print("[INFO] Memuat checkpoint model (hanya sekali untuk kedua arah)...")
+        self.hok_to_id._ensure_loaded()
+        self._share_weights()
+
+        # Bangun dataset terbalik jika belum disediakan
+        if reverse_dataset is None:
+            print("[INFO] Dataset terbalik (ID→Hokkien) dibangun otomatis dari dataset maju.")
+            reverse_dataset = self._make_reverse_dataset(forward_dataset)
+
+        print(f"[INFO] Jumlah data maju  (Hokkien→ID) : {len(forward_dataset.pairs)} kalimat")
+        print(f"[INFO] Jumlah data balik (ID→Hokkien) : {len(reverse_dataset.pairs)} kalimat")
+        print("=" * 60)
+
+        for epoch in range(1, epochs + 1):
+            print(f"\n{'='*60}")
+            print(f"[EPOCH {epoch}/{epochs}] MULAI")
+            print(f"{'='*60}")
+
+            # ── Arah 1: Hokkien → Indonesian ────────────────────────────
+            print(f"\n[Epoch {epoch}] Arah 1/2 — {self.hokkien_lang} → {self.indonesian_lang}")
+            self.hok_to_id.fine_tune(
+                dataset=forward_dataset,
+                epochs=1,           # satu epoch per giliran
+                batch_size=batch_size,
+                lr=lr,
+                output_dir=output_dir,  # simpan sementara; final save di bawah
+            )
+
+            # ── Arah 2: Indonesian → Hokkien ────────────────────────────
+            # id_to_hok sudah berbagi bobot, cukup update src/tgt lang
+            print(f"\n[Epoch {epoch}] Arah 2/2 — {self.indonesian_lang} → {self.hokkien_lang}")
+            self.id_to_hok.fine_tune(
+                dataset=reverse_dataset,
+                epochs=1,
+                batch_size=batch_size,
+                lr=lr,
+                output_dir=output_dir,
+            )
+
+        # Simpan model final sekali saja (id_to_hok & hok_to_id berbagi objek yang sama)
+        print(f"\n{'='*60}")
+        print(f"[SUCCESS] Semua {epochs} epoch selesai untuk kedua arah!")
+        print(f"[SUCCESS] Checkpoint final tersimpan di: {output_dir}")
+        print(f"{'='*60}")
+
+    def get_hok_to_id_model(self) -> NLLBModel:
+        """Kembalikan NLLBModel siap pakai untuk arah Hokkien → Indonesian."""
+        return self.hok_to_id
+
+    def get_id_to_hok_model(self) -> NLLBModel:
+        """Kembalikan NLLBModel siap pakai untuk arah Indonesian → Hokkien."""
+        return self.id_to_hok
 
 
 # ─────────────────────────────────────────────
